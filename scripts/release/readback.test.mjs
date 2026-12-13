@@ -28,7 +28,7 @@ function approval(content) {
 }
 const metadata = expected => ({ ...manifest, dist: { integrity: expected.integrity, tarball: archiveUrl } });
 
-// The real CLI runs in a private directory with only tar and a recording stand-in
+// The real CLI runs in a private directory with only tar, gzip and a recording stand-in
 // for npm on PATH. No real package manager, credentials or network are available.
 function isolatedRunner(t) {
   const dir = mkdtempSync(join(tmpdir(), 'readback-'));
@@ -43,6 +43,8 @@ function isolatedRunner(t) {
     copyFileSync(new URL(name, import.meta.url), join(dir, name));
   }
   writeFileSync(join(dir, 'tar'), '#!/bin/sh\nexec /usr/bin/tar "$@"\n', { mode: 0o755 });
+  // GNU tar launches gzip by name even when reading a local archive.
+  writeFileSync(join(dir, 'gzip'), '#!/bin/sh\nexec /usr/bin/gzip "$@"\n', { mode: 0o755 });
   writeFileSync(join(dir, 'npm'), '#!/bin/sh\necho "$1" >> attempts\nexit "$FAKE_EXIT"\n', { mode: 0o755 });
   writeFileSync(join(dir, 'attempts'), '');
   const fake = join(dir, 'fake.mjs');
