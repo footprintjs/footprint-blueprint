@@ -2,6 +2,8 @@
 
 ## Optional owner-readable explanations
 
+For a recorded service timeout, [capture the wait decision and verify the reopened history](src/diagnostics/serviceWait/README.md) with `captureServiceWait` and `readServiceWalk` from `footprint-blueprint/diagnostics`. The service reply alone leaves the customer's outcome unknown.
+
 `footprint-blueprint/diagnostics` can present a host-admitted stored diagnosis as **Problem → Recorded cause → Suggested next step**. Use `formatFailureExplanation(diagnosis, {templates})` for synchronous formatting, or `await createFailureExplanation(recording, {templates})` to include the existing strict reader and a local recorded presentation decision.
 
 Templates are optional bounded static data selected by exact diagnosis status and finding code. Canonical observations, evidence references, coverage and unknowns remain present. Configured copy is supplementary authored explanation, not verified cause evidence. Unknown write effects keep pinned reconciliation guidance and suppress configured advice. No recommendation is executed or authorized. Generic boundary codes do not establish a business-rule root.

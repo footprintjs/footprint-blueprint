@@ -1,6 +1,7 @@
 import { diagnoseFailureRecording, normalizeBoundaryError, formatFailureExplanation, createFailureExplanation } from 'footprint-blueprint/diagnostics';
 import type { BoundaryEvidence, BoundaryErrorCategory, BoundaryErrorOptions, FailureDiagnosis, FailureRecording, NormalizedBoundaryError, FailureExplanation, FailureExplanationFindings, FailureExplanationTemplate } from 'footprint-blueprint/diagnostics';
 import { createBoundaryRecorder } from 'footprint-blueprint/diagnostics/runtime';
+import { captureServiceWait, readServiceWalk, type ServiceWaitMatch, type ServiceWaitWitness, type ServiceWalk } from 'footprint-blueprint/diagnostics';
 import type { BoundaryOperation, BoundaryCallContext, PhysicalAttemptObservation, BoundaryScope } from 'footprint-blueprint/diagnostics/runtime';
 
 const options: BoundaryErrorOptions = { system: 'directory', operation: 'lookup', effect: 'read',
@@ -30,3 +31,8 @@ async function browserAdapter(scope: BoundaryScope) {
   return runtime.run(scope, operation, (context: BoundaryCallContext) => { context.observePhysical(transport); return context.timeLeftMs(); });
 }
 void browserAdapter;
+function presentWait(history: unknown, match: ServiceWaitMatch): ServiceWalk | undefined {
+  const witness: ServiceWaitWitness | undefined = captureServiceWait(record, match);
+  return readServiceWalk(history, witness);
+}
+void presentWait;
