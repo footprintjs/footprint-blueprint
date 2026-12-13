@@ -2,9 +2,11 @@
 
 ## Optional owner-readable explanations
 
-For one service request, call `readServiceTiming` from `footprint-blueprint/diagnostics` to compare recorded queue and processing times with the caller’s elapsed time. [How to bind a service record](src/diagnostics/serviceTiming/README.md). Missing or ambiguous evidence leaves the split unknown.
+Use [the queue observer](docs/queue.md) to explain when a service queued a request because all workers were busy.
 
-For a recorded service timeout, [capture the wait decision and verify the reopened history](src/diagnostics/serviceWait/README.md) with `captureServiceWait` and `readServiceWalk` from `footprint-blueprint/diagnostics`. The service reply alone leaves the customer's outcome unknown.
+For one service request, call `readServiceTiming` from `footprint-blueprint/diagnostics` to compare recorded queue and processing times with the caller’s elapsed time. [How to bind a service record](docs/queue.md). Missing or ambiguous evidence leaves the split unknown.
+
+For a recorded service timeout, capture the wait decision and verify the reopened history with `captureServiceWait` and `readServiceWalk` from `footprint-blueprint/diagnostics`. The service reply alone leaves the customer's outcome unknown.
 
 `footprint-blueprint/diagnostics` can present a host-admitted stored diagnosis as **Problem → Recorded cause → Suggested next step**. Use `formatFailureExplanation(diagnosis, {templates})` for synchronous formatting, or `await createFailureExplanation(recording, {templates})` to include the existing strict reader and a local recorded presentation decision.
 
@@ -22,7 +24,7 @@ For platform developers serving several customer profiles from one codebase.
 
 ## One package, focused modules
 
-For **version 2.1.0**, install `footprintjs@14.3.0` and its required peer `foottrace@2.3.2` together. Blueprint and the engine must resolve one physical Foottrace installation. Hosts upgrading from Blueprint 1.x should update both runtime pins and regenerate their lockfile. The [1.0 migration notes](docs/MIGRATION-1.0.md) cover previously stored decision labels.
+For **version 2.2.0**, install `footprintjs@14.3.0` and its required peer `foottrace@2.3.2` together. Blueprint and the engine must resolve one physical Foottrace installation. Hosts upgrading from Blueprint 1.x should update both runtime pins and regenerate their lockfile. The [1.0 migration notes](docs/MIGRATION-1.0.md) cover previously stored decision labels.
 
 Use Node 24.15–24.x. Source builds use TypeScript 7 and pnpm 12.11.2. Start with the entry point that matches your task:
 

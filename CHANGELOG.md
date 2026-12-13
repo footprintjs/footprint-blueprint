@@ -1,4 +1,6 @@
-# Unreleased
+# 2.2.0 — 2026-12-13
+
+- Record a worker queue decision at the receiving service with `beginServiceQueue` and read its measured wait with `readServiceQueue`. Missing or contradictory evidence leaves the reason unknown.
 
 - Added the optional `readServiceTiming` diagnostics reader for host-verified service queue and processing times on one recorded read.
 

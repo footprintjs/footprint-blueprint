@@ -1,6 +1,8 @@
 import { joinServiceTiming, type ServiceTiming, type ServiceTimingSelection } from './serviceTiming/index.js';
 export type { ServiceTiming, ServiceTimingSelection, ServiceTimingReceipt } from './serviceTiming/index.js';
 import { readBoundaryRequestReference } from './requestReference.js';
+import { observeQueue, projectQueue, type QueueDecision, type QueueObserver, type ServiceQueue } from './serviceQueue/index.js';
+export type { QueueDecision, QueueObservation, QueueObserver, ServiceQueue, ServiceQueueReceipt } from './serviceQueue/index.js';
 import { captureWait, reopenWait } from './serviceWait/index.js';
 import type { ServiceWaitMatch, ServiceWaitWitness, ServiceWalk } from './serviceWait/types.js';
 export type { ServiceWaitMatch, ServiceWaitWitness, ServiceWalk } from './serviceWait/types.js';
@@ -364,6 +366,24 @@ export function readServiceTiming(recording: unknown, selected: ServiceTimingSel
     if (native.dropped || !native.present || diagnosis.coverage.attemptBinding !== 'complete'
       || (mounts !== undefined && (!object(mounts) || Object.keys(mounts).length !== 0))) return;
     return joinServiceTiming(record, native.attempts, selected, receipts);
+  } catch { return undefined; }
+}
+
+/** At the scheduler's queue decision, before the request waits. One monotonic millisecond clock. */
+export function beginServiceQueue(input: QueueDecision, now: () => number = () => performance.now()): QueueObserver | undefined {
+  try {
+    boundedJson(input);
+    return observeQueue(input, now);
+  } catch { return undefined; }
+}
+
+/** Use only reports from the authorized receiving service for this individual request. */
+export function readServiceQueue(recording: unknown, selected: ServiceTimingSelection, receipts: unknown): ServiceQueue | undefined {
+  try {
+    if (!Array.isArray(receipts) || Object.getPrototypeOf(receipts) !== Array.prototype
+      || receipts.length !== 1 || !Object.hasOwn(receipts, 0)) return;
+    boundedJson(receipts);
+    return projectQueue(receipts[0], report => readServiceTiming(recording, selected, [report]));
   } catch { return undefined; }
 }
 

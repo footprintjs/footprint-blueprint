@@ -41,3 +41,12 @@ function presentTiming(selection: ServiceTimingSelection, reports: readonly Serv
   return readServiceTiming(record, selection, reports);
 }
 void presentTiming;
+
+import { beginServiceQueue, readServiceQueue, type QueueDecision, type ServiceQueueReceipt, type ServiceQueue } from 'footprint-blueprint/diagnostics';
+function presentQueue(input: QueueDecision, selection: ServiceTimingSelection, reports: ServiceQueueReceipt[]): ServiceQueue | undefined {
+  const monitor = beginServiceQueue(input);
+  monitor?.admit();
+  monitor?.finish();
+  return readServiceQueue(record, selection, reports);
+}
+void presentQueue;

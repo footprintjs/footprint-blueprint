@@ -199,3 +199,33 @@ test('a preflight refusal cannot be evidence of service time even with a matchin
     }
   }
 });
+
+import { beginServiceQueue, readServiceQueue, type ServiceQueueReceipt } from '../../index.js';
+
+test('queue reason belongs to the exact recorded dispatch and never follows from timing alone', async () => {
+  const { saved, selection, report } = await recorded(800);
+  let ms = 4;
+  const observer = beginServiceQueue({ operation, requestReference: ref(1), decision: 'queued',
+    reason: 'workers-busy', busyWorkers: 3, workerLimit: 3 }, () => ms)!;
+  ms += 800;
+  observer.admit();
+  ms += 80;
+  const observation = observer.finish()!;
+  const entry: ServiceQueueReceipt = { ...selection, startedAt: report.startedAt, durationMs: 900, httpStatus: 504, observation };
+  const read = (data: unknown) => readServiceQueue(saved, selection, data);
+  const result = read(JSON.parse(JSON.stringify([entry])));
+  expect(result).toStrictEqual({ attemptMs: 900, queuedMs: 800, processingMs: 80, unattributedMs: 20,
+    reason: 'workers-busy', busyWorkers: 3, workerLimit: 3 });
+  expect(Object.isFrozen(result)).toBe(true);
+  for (const bad of [[], [report], [entry, entry], [observation], [{...entry, runId:'other'}],
+    [{...entry, attemptId:'other'}], [{...entry, httpStatus:200}], [{...entry, startedAt:report.startedAt+1}]]) {
+    expect(read(bad)).toBeUndefined();
+  }
+  for (const patch of [{ requestReference: ref(2) }, { operation: 'other' }, { workerLimit: 4 }, { busyWorkers: 2 },
+    { decision: 'refused' }, { reason: 'surge' }, { queuedMs: 0, processingMs: 880 }, { processingMs: 25 },
+    { serviceMs: 901, processingMs: 101 }, { privateField: 'omit' }]) {
+    expect(read([{ ...entry, observation: { ...observation, ...patch } }])).toBeUndefined();
+  }
+  const crossed = await recorded(800);
+  expect(readServiceQueue(crossed.saved, crossed.selection, [entry])).toBeUndefined();
+});
