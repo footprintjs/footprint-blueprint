@@ -58,7 +58,7 @@ Registry lookups: `getAction`, `allActions`, `forDomain`, `forModule`. Definitio
 
 Execution context is captured and deeply frozen synchronously before running the SDK. Recorder scope and `ActionTrace` use that same captured profile/tenant/campus/unit; they omit user identity and arbitrary context metadata.
 
-Every known-action invocation creates a fresh FootprintJS 10.0.0 executor and runs `AuthorizeAction → ValidateInput → ExecuteAction → AcknowledgeAction`. `executionTrace` includes the SDK snapshot, run ID and actual stage timing. Input, context identity, provider output and original error messages stay in private closures, outside SDK state, arguments and output. Default traces show stages without storing customer payloads, and cannot replay private requests.
+Every known-action invocation creates a fresh FootPrintJS executor and runs `AuthorizeAction → ValidateInput → ExecuteAction → AcknowledgeAction`. `executionTrace` includes the SDK snapshot, run ID and actual stage timing. Input, context identity, provider output and original error messages stay in private closures, outside SDK state, arguments and output. Default traces show stages without storing customer payloads, and cannot replay private requests.
 
 After an action settles, the executor waits up to 250 ms by default for the optional `traceRecorder.record` promise. Set `traceRecorderTimeoutMs` to an integer from 0 to 2000 on the platform or executor. Zero starts recording without waiting for pending work. This budget is separate from native sink flushing and cannot interrupt synchronous recorder code.
 
