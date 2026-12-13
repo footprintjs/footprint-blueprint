@@ -2,7 +2,7 @@
 
 ## Optional owner-readable explanations
 
-Use [the queue observer](docs/queue.md) to explain when a service queued a request because all workers were busy.
+Use [the queue observer](docs/queue.md) to explain when a service queued a request because all workers were busy. A receiving pool can also record a customer rush, outstanding dependency waits, both, or neither with [the capacity monitor](docs/queue.md#what-was-occupying-the-workers).
 
 For one service request, call `readServiceTiming` from `footprint-blueprint/diagnostics` to compare recorded queue and processing times with the caller’s elapsed time. [How to bind a service record](docs/queue.md). Missing or ambiguous evidence leaves the split unknown.
 

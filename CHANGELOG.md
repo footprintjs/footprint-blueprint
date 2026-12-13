@@ -1,3 +1,7 @@
+# Unreleased
+
+- Add opt-in receiving pool observations to distinguish recent customer arrivals from overdue dependency replies at the original queue decision. Missing activity leaves the existing queue evidence intact.
+
 # 2.2.0 — 2026-12-13
 
 - Record a worker queue decision at the receiving service with `beginServiceQueue` and read its measured wait with `readServiceQueue`. Missing or contradictory evidence leaves the reason unknown.

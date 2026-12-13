@@ -253,3 +253,36 @@ test('capture and receipt must identify this entire root log when present', asyn
   }
   expect(read({ capture: { ...capture, scope: 'nested' } })).toBeUndefined();
 });
+
+test('a serialized capacity snapshot adds evidence only for the same fully checked queue', async () => {
+  const { saved, selection, report } = await recorded(800);
+  const { serviceMs, queuedMs, processingMs, requestReference, ...transport } = report;
+  const { version: _version, ...bound } = transport;
+  const entry = { ...bound, observation: { operation, serviceMs, queuedMs, processingMs, requestReference,
+    decision: 'queued', reason: 'workers-busy', busyWorkers: 2, workerLimit: 2 } };
+  const burst = { previousCustomers: 1, currentCustomers: 3, windowMs: 250, minimumCustomers: 3 };
+  const slow = { pending: 1, longestMs: 210, limitMs: 200 };
+  const base = { version: 1, operation, workerLimit: 2, requestReference };
+  const read = (c: unknown) => readServiceQueue(saved, selection, [entry], c);
+  const q = read(undefined);
+  expect(q?.queuedMs).toBe(800);
+  for (const [signal, facts] of [['both', {burst,slow}], ['customer-burst',{burst}], ['slow-downstream',{slow}]] as const) {
+    const result = read(JSON.parse(JSON.stringify([{ ...base, ...facts }])));
+    expect(result?.capacity).toStrictEqual({ signal, ...facts });
+    expect(Object.isFrozen(result!.capacity)).toBe(true);
+  }
+  const good = { ...base, burst, slow };
+  for (const patch of [{ requestReference: ref(2) }, { operation: 'other' }, { workerLimit: 3 }, { extra: 1 },
+    { slow: { ...slow, pending: 3 } }, { slow: { ...slow, longestMs: burst.windowMs } },
+    { slow: { ...slow, longestMs: 310 } }, { burst: { ...burst, currentCustomers: 4096 } }, { slow: { ...slow, longestMs: slow.limitMs } }, { version: 2 },
+    { burst: { ...burst, currentCustomers: 2 } }, { burst: { ...burst, previousCustomers: 2 } },
+    { burst: { ...burst, windowMs: 0 } }, { burst: { ...burst, key: 'private' } }]) {
+    expect(read([{ ...good, ...patch }])).toStrictEqual(q);
+  }
+  let reads = 0;
+  for (const c of [null, [], [good,good], [{...base}], [{...good, get slow() { reads++; return slow; } }]]) {
+    expect(read(c)).toStrictEqual(q);
+  }
+  expect(reads).toBe(0);
+  expect(readServiceQueue(saved, {...selection,attemptId:'foreign'}, [entry], [good])).toBeUndefined();
+});
