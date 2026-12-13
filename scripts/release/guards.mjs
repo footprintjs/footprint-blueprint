@@ -21,6 +21,7 @@ export function registryState(status, metadata, expected) {
   assert.equal(status, 200, 'Registry lookup failed; publication must stop.');
   assertPackage(metadata, expected);
   assert.equal(metadata.dist?.integrity, expected.integrity, 'The target version already exists with different bytes.');
-  assert.ok(metadata.dist?.tarball?.startsWith('https://registry.npmjs.org/'), 'Unexpected registry archive URL.');
+  const canonical = `https://registry.npmjs.org/${expected.name}/-/${expected.name}-${expected.version}.tgz`;
+  assert.equal(metadata.dist?.tarball, canonical, 'Unexpected registry archive URL.');
   return 'identical';
 }

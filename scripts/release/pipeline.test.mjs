@@ -1,3 +1,4 @@
+import './readback.test.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
@@ -167,7 +168,7 @@ test('the runner checks packed package identity after valid fixture digests and 
       sha256: createHash('sha256').update(bytes).digest('hex'),
       integrity: 'sha512-' + createHash('sha512').update(bytes).digest('base64') };
     writeFileSync(join(directory, 'reviewed.json'), JSON.stringify(expected));
-    for (const name of ['run.mjs', 'guards.mjs']) writeFileSync(join(directory, name), readFileSync(join(root, 'scripts/release', name)));
+    for (const name of ['run.mjs', 'guards.mjs', 'readback.mjs']) writeFileSync(join(directory, name), readFileSync(join(root, 'scripts/release', name)));
     const network = join(directory, 'network-attempted');
     const npmAttempt = join(directory, 'npm-attempted');
     const bin = join(directory, 'bin'); mkdirSync(bin);
