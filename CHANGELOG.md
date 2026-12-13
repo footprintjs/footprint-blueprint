@@ -1,5 +1,7 @@
 # Unreleased
 
+- Added the optional `readServiceTiming` diagnostics reader for host-verified service queue and processing times on one recorded read.
+
 - Added optional service wait evidence to diagnostics. A host can verify the failed lookup and its two attempts before showing the decision and late reply separately.
 
 # 2.1.0 — 2026-12-13

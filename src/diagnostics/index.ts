@@ -1,3 +1,5 @@
+import { joinServiceTiming, type ServiceTiming, type ServiceTimingSelection } from './serviceTiming/index.js';
+export type { ServiceTiming, ServiceTimingSelection, ServiceTimingReceipt } from './serviceTiming/index.js';
 import { readBoundaryRequestReference } from './requestReference.js';
 import { captureWait, reopenWait } from './serviceWait/index.js';
 import type { ServiceWaitMatch, ServiceWaitWitness, ServiceWalk } from './serviceWait/types.js';
@@ -345,6 +347,24 @@ function singleServiceVisit(native: ReturnType<typeof nativeIndex>, stageId: str
     if (item.stageId !== stageId && item.record.kind !== 'stage') return;
   }
   return native.stages.get(stageId)?.node;
+}
+
+/**
+ * Match one completed read to the host's authorized service timing receipts.
+ * The host authenticates both records and supplies all receipts for the selected request.
+ * This independent projection leaves the original diagnosis and service walk intact.
+ */
+export function readServiceTiming(recording: unknown, selected: ServiceTimingSelection, receipts: unknown): ServiceTiming | undefined {
+  try {
+    boundedJson(selected);
+    if (!Array.isArray(receipts) || Object.getPrototypeOf(receipts) !== Array.prototype || receipts.length !== 1) return;
+    boundedJson(receipts);
+    const { diagnosis, native, record } = inspectRecording(recording);
+    const mounts = record.nativeSnapshot?.subflowResults;
+    if (native.dropped || !native.present || diagnosis.coverage.attemptBinding !== 'complete'
+      || (mounts !== undefined && (!object(mounts) || Object.keys(mounts).length !== 0))) return;
+    return joinServiceTiming(record, native.attempts, selected, receipts);
+  } catch { return undefined; }
 }
 
 /** Capture a private host deadline alongside one validated service read. Missing evidence stays unknown. */

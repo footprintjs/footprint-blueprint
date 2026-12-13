@@ -2,6 +2,8 @@
 
 ## Optional owner-readable explanations
 
+For one service request, call `readServiceTiming` from `footprint-blueprint/diagnostics` to compare recorded queue and processing times with the caller’s elapsed time. [How to bind a service record](src/diagnostics/serviceTiming/README.md). Missing or ambiguous evidence leaves the split unknown.
+
 For a recorded service timeout, [capture the wait decision and verify the reopened history](src/diagnostics/serviceWait/README.md) with `captureServiceWait` and `readServiceWalk` from `footprint-blueprint/diagnostics`. The service reply alone leaves the customer's outcome unknown.
 
 `footprint-blueprint/diagnostics` can present a host-admitted stored diagnosis as **Problem → Recorded cause → Suggested next step**. Use `formatFailureExplanation(diagnosis, {templates})` for synchronous formatting, or `await createFailureExplanation(recording, {templates})` to include the existing strict reader and a local recorded presentation decision.

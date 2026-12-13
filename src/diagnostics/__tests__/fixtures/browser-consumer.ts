@@ -1,7 +1,7 @@
 import { diagnoseFailureRecording, normalizeBoundaryError, formatFailureExplanation, createFailureExplanation } from 'footprint-blueprint/diagnostics';
 import type { BoundaryEvidence, BoundaryErrorCategory, BoundaryErrorOptions, FailureDiagnosis, FailureRecording, NormalizedBoundaryError, FailureExplanation, FailureExplanationFindings, FailureExplanationTemplate } from 'footprint-blueprint/diagnostics';
 import { createBoundaryRecorder } from 'footprint-blueprint/diagnostics/runtime';
-import { captureServiceWait, readServiceWalk, type ServiceWaitMatch, type ServiceWaitWitness, type ServiceWalk } from 'footprint-blueprint/diagnostics';
+import { captureServiceWait, readServiceWalk, readServiceTiming, type ServiceTiming, type ServiceTimingSelection, type ServiceTimingReceipt, type ServiceWaitMatch, type ServiceWaitWitness, type ServiceWalk } from 'footprint-blueprint/diagnostics';
 import type { BoundaryOperation, BoundaryCallContext, PhysicalAttemptObservation, BoundaryScope } from 'footprint-blueprint/diagnostics/runtime';
 
 const options: BoundaryErrorOptions = { system: 'directory', operation: 'lookup', effect: 'read',
@@ -36,3 +36,8 @@ function presentWait(history: unknown, match: ServiceWaitMatch): ServiceWalk | u
   return readServiceWalk(history, witness);
 }
 void presentWait;
+
+function presentTiming(selection: ServiceTimingSelection, reports: readonly ServiceTimingReceipt[]): ServiceTiming | undefined {
+  return readServiceTiming(record, selection, reports);
+}
+void presentTiming;
