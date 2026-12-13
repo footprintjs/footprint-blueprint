@@ -151,3 +151,39 @@ test('the second reply has its own request and cannot inherit the first receipt'
   expect(readServiceTiming(saved, selection, [measured])).toBeUndefined();
   expect(readServiceTiming(saved, selectedRetry, [{ ...measured, requestReference: ref(1) }])).toBeUndefined();
 });
+
+test('a native stop cannot support a successful response and an answered observation cannot support a 504', async () => {
+  const { saved, selection, report } = await recorded(800);
+  const native = saved.nativeSnapshot!;
+  const root = native.executionTree;
+  function changed(id: string, change: object) {
+    const attempts = root.attempts!.map(a => a.series + '@' + a.attempt === id ? { ...a, ...change } : a);
+    return { ...saved, nativeSnapshot: { ...native, executionTree: { ...root, attempts } } };
+  }
+  const retry = saved.physicalEvidence![1]!;
+  const retrySelection = { ...selection, attemptId: retry.attemptId };
+  const success = { ...report, ...retrySelection, requestReference: ref(2), httpStatus: 200, startedAt: retry.startedAt,
+    durationMs: retry.durationMs, queuedMs: 30, processingMs: 800, serviceMs: 830 };
+  expect(readServiceTiming(saved, retrySelection, [success])).toBeDefined();
+  for (const change of [{ next: 'stop' }, { reason: 'exhausted' }]) {
+    expect(readServiceTiming(changed(retry.attemptId, change), retrySelection, [success])).toBeUndefined();
+  }
+  for (const change of [{ next: 'done' }, { reason: 'answered' }, { next: 'retry', reason: 'retryable' }]) {
+    expect(readServiceTiming(changed(selection.attemptId, change), selection, [report])).toBeUndefined();
+  }
+});
+
+test('a stage row cannot cover for an unreported sibling call with matching counts', async () => {
+  const { saved, selection, report } = await recorded(800);
+  const native = saved.nativeSnapshot!, root = native.executionTree;
+  const call = root.attempts!.find(item => item.kind === 'call')!;
+  const stage = { ...call, kind: 'stage' as const, series: 'unrelated-stage' };
+  const sibling = { ...call, series: 'unrelated-call' };
+  const extra = { ...saved.boundaryEvidence.at(-1)!, id: 'extra', sequence: 4, attemptId: sibling.series + '@1' };
+  const recording = { ...saved, coverage: { ...saved.coverage, logicalCalls: 2 },
+    nativeSnapshot: { ...native, executionTree: { ...root, attempts: [...root.attempts!, stage, sibling] } },
+    boundaryEvidence: [...saved.boundaryEvidence, extra] };
+  expect(readServiceTiming(recording, selection, [report])).toBeDefined();
+  extra.attemptId = stage.series + '@1';
+  expect(readServiceTiming(recording, selection, [report])).toBeUndefined();
+});

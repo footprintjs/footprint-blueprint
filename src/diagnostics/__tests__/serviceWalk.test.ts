@@ -193,3 +193,27 @@ test('bounded admission never calls application getters', () => {
   expect(readServiceWalk({ ...history, extra: Array(5001).fill(0) }, witness)).toBeUndefined();
   expect(calls).toBe(0);
 });
+
+test('contradictory failure decisions cannot support a saved deadline on capture or reopen', () => {
+  const { recording, history } = fixture();
+  const witness = captureServiceWait(recording, match);
+  expect(witness).toBeDefined();
+  const root = history.executionTree;
+  for (const change of [{ next: 'done' }, { reason: 'answered' }, { next: 'retry', reason: 'retryable' }]) {
+    const executionTree = { ...root, attempts: [{ ...root.attempts[0], ...change }, ...root.attempts.slice(1)] };
+    expect(captureServiceWait({ ...recording, nativeSnapshot: { ...recording.nativeSnapshot, executionTree } }, match)).toBeUndefined();
+    expect(readServiceWalk({ ...history, executionTree }, witness)).toBeUndefined();
+  }
+});
+
+test('a recorded retry decision with its explicit attempt ceiling is valid', () => {
+  const { recording } = fixture();
+  const native = recording.nativeSnapshot;
+  const [a,b,c] = native.executionTree.attempts;
+  const attempts = [{ ...a, of: 2, next: 'retry', reason: 'retryable' }, { ...b, of: 2 }, c];
+  const changed = { ...recording, physicalEvidence: recording.physicalEvidence.map(p => ({ ...p, reportedMaximum: 2 })),
+    nativeSnapshot: { ...native, executionTree: { ...native.executionTree, attempts } } };
+  expect(captureServiceWait(changed, match)).toBeDefined();
+  const stale = { ...native.executionTree, attempts: [{ ...a, of: 2 }, ...attempts.slice(1)] };
+  expect(captureServiceWait({ ...changed, nativeSnapshot: { ...native, executionTree: stale } }, match)).toBeUndefined();
+});

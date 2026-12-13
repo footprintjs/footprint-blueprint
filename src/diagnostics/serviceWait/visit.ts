@@ -1,4 +1,5 @@
-import type { FailureNativeAttempt, FailureNativeNode, FailureNativeSnapshot } from '../types.js';
+import { answered, failedObservation } from '../observedDecision.js';
+import type { FailureNativeNode, FailureNativeSnapshot } from '../types.js';
 import type { ServiceWaitMatch, ServiceWaitWitness } from './types.js';
 
 type Root = {
@@ -38,11 +39,6 @@ export function failedVisit(snapshot: FailureNativeSnapshot, runtimeStageId: str
 
 const millis = (value: number) => Number.isSafeInteger(value) && value >= 0;
 
-function answered(attempt: FailureNativeAttempt): boolean {
-  return attempt.outcome === 'ok' && attempt.next === 'done' && (attempt.reason === 'answered' || attempt.reason === 'succeeded')
-    && attempt.category === undefined && !Object.hasOwn(attempt, 'error');
-}
-
 /** The native decision on an observed report describes the engine interpretation only. The timer
  * decision is supplied independently. A 504, a retry or a successful parent cannot substitute for it. */
 export function bindVisit(snapshot: FailureNativeSnapshot, node: FailureNativeNode | undefined,
@@ -58,7 +54,7 @@ export function bindVisit(snapshot: FailureNativeSnapshot, node: FailureNativeNo
     || first.of !== retry.of || first.source !== source || retry.source !== source
     || call.attempt !== 1 || `${call.series}@${call.attempt}` !== parentAttemptId
     || !answered(call) || !answered(retry)
-    || (first.outcome !== 'failed' && first.outcome !== 'timeout')
+    || !failedObservation(first)
     || node.attempts.some(attempt => attempt.effect !== undefined || attempt.target !== call.target || !millis(attempt.durationMs))) return;
   const target = call.target;
   // This narrow reader supports operations carried verbatim by the target, optionally under one adapter label.

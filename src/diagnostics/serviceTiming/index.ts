@@ -1,3 +1,4 @@
+import { answered, failedObservation } from '../observedDecision.js';
 import type { BoundaryRequestReference, FailureNativeAttempt, FailureRecording } from '../types.js';
 
 /** Host selection from one authorized recording, never a model-supplied lookup. */
@@ -62,12 +63,19 @@ export function joinServiceTiming(record: FailureRecording, attempts: Attempts,
     || coverage.lateReports !== 0 || coverage.omittedObservations !== 0
     || coverage.physicalObservations !== physicalEvidence.length
     || coverage.logicalCalls + coverage.physicalObservations !== boundaryEvidence.length) return;
-  let calls = 0, observations = 0;
-  for (const { record: row } of attempts.values()) {
-    if (row.kind === 'call') calls++;
-    if (row.kind === 'observed') observations++;
+  // Counts alone cannot establish coverage. Each call needs its own boundary row, and
+  // each observation must be represented by a validated physical attachment.
+  const bound = new Set(boundaryEvidence.map(item => item.attemptId));
+  const observed = new Set(physicalEvidence.map(item => item.attemptId));
+  let calls = 0;
+  for (const [id, { record: row }] of attempts) {
+    if (row.kind === 'call') {
+      if (!bound.has(id)) return;
+      calls++;
+    }
+    if (row.kind === 'observed' && !observed.has(id)) return;
   }
-  if (calls !== coverage.logicalCalls || observations !== coverage.physicalObservations) return;
+  if (calls !== coverage.logicalCalls) return;
 
   const { attemptId, parentAttemptId, runtimeStageId, operation, nativeTarget, source } = selected;
   const physical = physicalEvidence.find(item => item.attemptId === attemptId);
@@ -78,6 +86,7 @@ export function joinServiceTiming(record: FailureRecording, attempts: Attempts,
   if (!physical?.requestReference || !row || !parent || !call || !attempt || physical.phase !== 'response-complete'
     || physical.parentAttemptId !== parentAttemptId || physical.source !== source || row.runtimeStageId !== runtimeStageId
     || row.operation !== operation || row.effect !== 'none' || parent.effect !== 'none'
+    || (call.outcome === 'ok' && !answered(call))
     || call.effect !== undefined || attempt.effect !== undefined || row.sequence >= parent.sequence
     || call.target !== nativeTarget || (nativeTarget !== operation && nativeTarget.slice(nativeTarget.indexOf('.') + 1) !== operation)
     || !same(physical.requestReference, receipt.requestReference)
@@ -88,8 +97,9 @@ export function joinServiceTiming(record: FailureRecording, attempts: Attempts,
       call.startedAt + call.durationMs].every(millis)
     || startedAt < call.startedAt || startedAt + durationMs > call.startedAt + call.durationMs
     || serviceMs > durationMs || queuedMs > serviceMs || processingMs !== serviceMs - queuedMs) return;
-  if (!(httpStatus >= 200 && httpStatus < 300 && row.outcome === 'ok' && row.category === 'ok'
-    && row.code === undefined && row.causedBy === undefined && attempt.category === undefined && !Object.hasOwn(attempt, 'error')
-    || httpStatus >= 400 && httpStatus <= 599 && (row.outcome === 'failed' || row.outcome === 'timeout'))) return;
+  const success = httpStatus >= 200 && httpStatus < 300 && answered(attempt) && row.category === 'ok'
+    && row.code === undefined && row.causedBy === undefined;
+  const failure = httpStatus >= 400 && httpStatus <= 599 && failedObservation(attempt);
+  if (!success && !failure) return;
   return Object.freeze({ attemptMs: durationMs, queuedMs, processingMs, unattributedMs: durationMs - serviceMs });
 }
