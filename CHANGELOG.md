@@ -1,3 +1,11 @@
+# 2.2.0 — 2026-12-13
+
+- Record a worker queue decision at the receiving service with `beginServiceQueue` and read its measured wait with `readServiceQueue`. Missing or contradictory evidence leaves the reason unknown.
+
+- Added the optional `readServiceTiming` diagnostics reader for host-verified service queue and processing times on one recorded read.
+
+- Added optional service wait evidence to diagnostics. A host can verify the failed lookup and its two attempts before showing the decision and late reply separately.
+
 # 2.1.0 — 2026-12-13
 
 - Bound the optional action trace recorder wait to 250 ms by default. Hosts can set `traceRecorderTimeoutMs` from 0 through 2000 on the executor or platform. A slow recorder preserves the action outcome and reports a pending diagnostic. Native sink flushing keeps its own budget.

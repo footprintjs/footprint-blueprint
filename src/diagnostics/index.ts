@@ -1,4 +1,12 @@
+import { joinServiceTiming, type ServiceTiming, type ServiceTimingSelection } from './serviceTiming/index.js';
+export type { ServiceTiming, ServiceTimingSelection, ServiceTimingReceipt } from './serviceTiming/index.js';
 import { readBoundaryRequestReference } from './requestReference.js';
+import { observeQueue, projectQueue, type QueueDecision, type QueueObserver, type ServiceQueue } from './serviceQueue/index.js';
+export type { QueueDecision, QueueObservation, QueueObserver, ServiceQueue, ServiceQueueReceipt } from './serviceQueue/index.js';
+import { matchesRoot } from './serviceWait/visit.js';
+import { captureWait, reopenWait } from './serviceWait/index.js';
+import type { ServiceWaitMatch, ServiceWaitWitness, ServiceWalk } from './serviceWait/types.js';
+export type { ServiceWaitMatch, ServiceWaitWitness, ServiceWalk } from './serviceWait/types.js';
 import { unknownWriteGuidance, unknownWriteLimit, upstreamRootLimit } from './guidance.js';
 import { runFailureExplanation } from './explanation.js';
 import type { FailureExplanation, FailureExplanationOptions } from './explanation.js';
@@ -140,6 +148,10 @@ function nativeIndex(snapshot: FailureNativeSnapshot | null, runId: string) {
 
 /** Read facts from the stored/reloaded record only. A scenario name or fault plan is never an input. */
 export function diagnoseFailureRecording(input: unknown): FailureDiagnosis {
+  return inspectRecording(input).diagnosis;
+}
+
+function inspectRecording(input: unknown) {
   try { boundedJson(input); } catch { fail(); }
   const record = input as FailureRecording;
   exact(record, ['schemaVersion', 'storeId', 'runId', 'flowId', 'nativeSnapshot', 'boundaryEvidence', 'diagnostics'], ['physicalEvidence', 'coverage']);
@@ -317,7 +329,7 @@ export function diagnoseFailureRecording(input: unknown): FailureDiagnosis {
     : events.every(e => e.event.outcome === 'ok') ? 'ok' : recovered && !terminal ? 'recovered' : terminal ? 'failed' : 'unknown';
   if (!recommendations.length) recommendations.push('Review the cited stored evidence and reproduce through injected local adapters before changing business behavior.');
   const evidenceRefs = [...new Set([...causes, ...consequences, ...diagnosticFailures].flatMap(e => e.evidenceRefs))];
-  return freeze({ status, summary: { ok: 'Recorded adapter operations completed.', recovered: 'A recorded operation recovered after retry.', failed: 'A recorded operation ended in failure.', unknown: 'Available evidence leaves the operation or external effect uncertain.' }[status],
+  const diagnosis: FailureDiagnosis = freeze({ status, summary: { ok: 'Recorded adapter operations completed.', recovered: 'A recorded operation recovered after retry.', failed: 'A recorded operation ended in failure.', unknown: 'Available evidence leaves the operation or external effect uncertain.' }[status],
     causes, consequences, diagnosticFailures, recommendations, unknowns, evidenceRefs,
     coverage: { nativeRecording: native.present ? 'present' : 'missing', boundaryEvidence: events.length ? 'recorded' : 'not-recorded',
       nativeAttemptRecords: native.attempts.size || null, attemptBinding: fullyBound ? 'complete' : 'partial', attemptsTruncated: native.dropped,
@@ -327,6 +339,73 @@ export function diagnoseFailureRecording(input: unknown): FailureDiagnosis {
       logicalRetryLinks: logical.size ? 'recorded' : 'not-recorded',
       upstreamRootCause: 'unknown', authenticity: 'local-import-unverified', externalEffect: unknownEffect ? 'unknown' : events.some(e => e.event.effect === 'confirmed') ? 'host-confirmed' : events.length ? 'none-recorded' : 'unknown',
       circuit: events.some(e => e.event.outcome === 'blocked' && e.event.code === 'CIRCUIT_OPEN') ? 'adapter-recorded' : 'not-recorded' } });
+  return { diagnosis, native, record };
+}
+
+/** The sidecar counts only observations it received. A sibling visit can retain another call the
+ * observer never saw. Stage-level retry decisions are separate from service calls and observations. */
+function singleServiceVisit(native: ReturnType<typeof nativeIndex>, stageId: string) {
+  if (native.dropped) return;
+  for (const item of native.attempts.values()) {
+    if (item.stageId !== stageId && item.record.kind !== 'stage') return;
+  }
+  return native.stages.get(stageId)?.node;
+}
+
+/**
+ * Match one completed read to the host's authorized service timing receipts.
+ * The host authenticates both records and supplies all receipts for the selected request.
+ * This independent projection leaves the original diagnosis and service walk intact.
+ */
+export function readServiceTiming(recording: unknown, selected: ServiceTimingSelection, receipts: unknown): ServiceTiming | undefined {
+  try {
+    boundedJson(selected);
+    if (!Array.isArray(receipts) || Object.getPrototypeOf(receipts) !== Array.prototype || receipts.length !== 1) return;
+    boundedJson(receipts);
+    const { diagnosis, native, record } = inspectRecording(recording);
+    if (native.dropped || !native.present || diagnosis.coverage.attemptBinding !== 'complete'
+      || !record.nativeSnapshot || !matchesRoot(record.nativeSnapshot)) return;
+    return joinServiceTiming(record, native.attempts, selected, receipts);
+  } catch { return undefined; }
+}
+
+/** At the scheduler's queue decision, before the request waits. One monotonic millisecond clock. */
+export function beginServiceQueue(input: QueueDecision, now: () => number = () => performance.now()): QueueObserver | undefined {
+  try {
+    boundedJson(input);
+    return observeQueue(input, now);
+  } catch { return undefined; }
+}
+
+/** Use only reports from the authorized receiving service for this individual request. */
+export function readServiceQueue(recording: unknown, selected: ServiceTimingSelection, receipts: unknown): ServiceQueue | undefined {
+  try {
+    if (!Array.isArray(receipts) || Object.getPrototypeOf(receipts) !== Array.prototype
+      || receipts.length !== 1 || !Object.hasOwn(receipts, 0)) return;
+    boundedJson(receipts);
+    return projectQueue(receipts[0], report => readServiceTiming(recording, selected, [report]));
+  } catch { return undefined; }
+}
+
+/** Capture a private host deadline alongside one validated service read. Missing evidence stays unknown. */
+export function captureServiceWait(recording: unknown, match: ServiceWaitMatch): ServiceWaitWitness | undefined {
+  try {
+    boundedJson(match);
+    const { diagnosis, native, record } = inspectRecording(recording);
+    return captureWait(record, diagnosis, singleServiceVisit(native, match.runtimeStageId), match);
+  } catch { return undefined; }
+}
+
+/** Join a private witness to the acknowledged root history returned by readStoredCapture. */
+export function readServiceWalk(history: unknown, witness: unknown): ServiceWalk | undefined {
+  try {
+    boundedJson(witness);
+    boundedJson(history);
+    const wait = witness as ServiceWaitWitness;
+    const snapshot = history as FailureNativeSnapshot;
+    const native = nativeIndex(snapshot, wait.runId);
+    return reopenWait(snapshot, singleServiceVisit(native, wait.runtimeStageId), wait);
+  } catch { return undefined; }
 }
 
 /** Diagnose a stored recording, then record the deterministic presentation choice. No repair is executed. */

@@ -1,6 +1,7 @@
 import { diagnoseFailureRecording, normalizeBoundaryError, formatFailureExplanation, createFailureExplanation } from 'footprint-blueprint/diagnostics';
 import type { BoundaryEvidence, BoundaryErrorCategory, BoundaryErrorOptions, FailureDiagnosis, FailureRecording, NormalizedBoundaryError, FailureExplanation, FailureExplanationFindings, FailureExplanationTemplate } from 'footprint-blueprint/diagnostics';
 import { createBoundaryRecorder } from 'footprint-blueprint/diagnostics/runtime';
+import { captureServiceWait, readServiceWalk, readServiceTiming, type ServiceTiming, type ServiceTimingSelection, type ServiceTimingReceipt, type ServiceWaitMatch, type ServiceWaitWitness, type ServiceWalk } from 'footprint-blueprint/diagnostics';
 import type { BoundaryOperation, BoundaryCallContext, PhysicalAttemptObservation, BoundaryScope } from 'footprint-blueprint/diagnostics/runtime';
 
 const options: BoundaryErrorOptions = { system: 'directory', operation: 'lookup', effect: 'read',
@@ -30,3 +31,22 @@ async function browserAdapter(scope: BoundaryScope) {
   return runtime.run(scope, operation, (context: BoundaryCallContext) => { context.observePhysical(transport); return context.timeLeftMs(); });
 }
 void browserAdapter;
+function presentWait(history: unknown, match: ServiceWaitMatch): ServiceWalk | undefined {
+  const witness: ServiceWaitWitness | undefined = captureServiceWait(record, match);
+  return readServiceWalk(history, witness);
+}
+void presentWait;
+
+function presentTiming(selection: ServiceTimingSelection, reports: readonly ServiceTimingReceipt[]): ServiceTiming | undefined {
+  return readServiceTiming(record, selection, reports);
+}
+void presentTiming;
+
+import { beginServiceQueue, readServiceQueue, type QueueDecision, type ServiceQueueReceipt, type ServiceQueue } from 'footprint-blueprint/diagnostics';
+function presentQueue(input: QueueDecision, selection: ServiceTimingSelection, reports: ServiceQueueReceipt[]): ServiceQueue | undefined {
+  const monitor = beginServiceQueue(input);
+  monitor?.admit();
+  monitor?.finish();
+  return readServiceQueue(record, selection, reports);
+}
+void presentQueue;
