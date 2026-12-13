@@ -28,6 +28,7 @@ export interface ServiceQueueReceipt extends ServiceTimingSelection {
   readonly observation: QueueObservation;
 }
 export interface ServiceQueue extends ServiceTiming {
+  readonly capacity?: import('../serviceCapacity/types.js').ServiceCapacity;
   readonly reason: 'workers-busy';
   readonly busyWorkers: number;
   readonly workerLimit: number;

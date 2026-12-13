@@ -2,7 +2,7 @@
 
 ## Optional owner-readable explanations
 
-Use [the queue observer](docs/queue.md) to explain when a service queued a request because all workers were busy.
+Use [the queue observer](docs/queue.md) to explain when a service queued a request because all workers were busy. A receiving pool can also record a customer rush, outstanding dependency waits, both, or neither with [the capacity monitor](docs/queue.md#what-was-occupying-the-workers).
 
 For one service request, call `readServiceTiming` from `footprint-blueprint/diagnostics` to compare recorded queue and processing times with the caller’s elapsed time. [How to bind a service record](docs/queue.md). Missing or ambiguous evidence leaves the split unknown.
 
@@ -24,7 +24,7 @@ For platform developers serving several customer profiles from one codebase.
 
 ## One package, focused modules
 
-For **version 2.2.0**, install `footprintjs@14.3.0` and its required peer `foottrace@2.3.2` together. Blueprint and the engine must resolve one physical Foottrace installation. Hosts upgrading from Blueprint 1.x should update both runtime pins and regenerate their lockfile. The [1.0 migration notes](docs/MIGRATION-1.0.md) cover previously stored decision labels.
+For **version 2.3.0**, install `footprintjs@14.3.0` and its required peer `foottrace@2.3.2` together. Blueprint and the engine must resolve one physical Foottrace installation. Hosts upgrading from Blueprint 1.x should update both runtime pins and regenerate their lockfile. The [1.0 migration notes](docs/MIGRATION-1.0.md) cover previously stored decision labels.
 
 Use Node 24.15–24.x. Source builds use TypeScript 7 and pnpm 12.11.2. Start with the entry point that matches your task:
 

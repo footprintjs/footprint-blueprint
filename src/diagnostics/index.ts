@@ -1,3 +1,5 @@
+import { monitor, projectCapacity, type CapacityPolicy, type ServiceCapacityMonitor } from './serviceCapacity/index.js';
+export type { CapacityPolicy, CapacityTicket, CustomerBurst, SlowReplies, ServiceCapacity, ServiceCapacityMonitor, ServiceCapacityReceipt } from './serviceCapacity/index.js';
 import { joinServiceTiming, type ServiceTiming, type ServiceTimingSelection } from './serviceTiming/index.js';
 export type { ServiceTiming, ServiceTimingSelection, ServiceTimingReceipt } from './serviceTiming/index.js';
 import { readBoundaryRequestReference } from './requestReference.js';
@@ -377,13 +379,28 @@ export function beginServiceQueue(input: QueueDecision, now: () => number = () =
   } catch { return undefined; }
 }
 
+/** Observe a single trusted receiving pool. The scheduler remains responsible for all work. */
+export function createServiceCapacityMonitor(policy: CapacityPolicy, now: () => number = () => performance.now()): ServiceCapacityMonitor | undefined {
+  try {
+    boundedJson(policy);
+    return monitor(policy, now, boundedJson);
+  } catch { return undefined; }
+}
+
 /** Use only reports from the authorized receiving service for this individual request. */
-export function readServiceQueue(recording: unknown, selected: ServiceTimingSelection, receipts: unknown): ServiceQueue | undefined {
+export function readServiceQueue(recording: unknown, selected: ServiceTimingSelection, receipts: unknown, capacityReceipts?: unknown): ServiceQueue | undefined {
   try {
     if (!Array.isArray(receipts) || Object.getPrototypeOf(receipts) !== Array.prototype
       || receipts.length !== 1 || !Object.hasOwn(receipts, 0)) return;
     boundedJson(receipts);
-    return projectQueue(receipts[0], report => readServiceTiming(recording, selected, [report]));
+    const queue = projectQueue(receipts[0], report => readServiceTiming(recording, selected, [report]));
+    if (!queue || capacityReceipts === undefined) return queue;
+    try {
+      boundedJson(capacityReceipts);
+      const capacity = projectCapacity(receipts[0].observation, capacityReceipts);
+      if (capacity) return Object.freeze({ ...queue, capacity });
+    } catch { /* Optional context cannot erase the admitted queue. */ }
+    return queue;
   } catch { return undefined; }
 }
 
