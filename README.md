@@ -321,6 +321,12 @@ Hosts that need real provider attempt evidence can opt into [provider-boundary r
 Blueprint captures this narrow envelope and delegates validation, cancellation, deadline composition and correlation to FootprintJS. These execution controls add no retries, storage journaling or provider policy; native storage is a separate opt-in below. Provider adapters still need to honor the host's cancellation signal and reconcile uncertain external outcomes. Trace runtime metadata comes from the public `footprintjs/package.json` manifest resolved by this library, so it reports the installed engine without an application-specific SDK export.
 
 
+### Optional action trace recorder
+
+Both `createActionExecutor` and `createPlatform` accept `traceRecorderTimeoutMs` for the asynchronous wait after calling `traceRecorder.record`. The default is 250 ms. Choose an integer from 0 through 2000. Zero starts recording without waiting for pending work. A timeout reports “Trace recording is still pending” once through `onTraceError`. The action keeps its original success or failure.
+
+The recorder can still finish later. A timeout leaves persistence unknown, so check storage separately if you require a durable record. The budget cannot interrupt synchronous recorder code. The native sink and trace recorder run in sequence with separate wait budgets.
+
 ### Incremental native records in object storage
 
 The optional `footprint-blueprint/records/object-store` import supplies `createObjectRecordSink` and `readObjectRecord`. Inject your own immutable object-storage port; no cloud SDK, credential lookup, polling or model call is built in. Pass the sink to FootPrint's native executor sink option. The read-only reader accepts only `get`/`list` and uses Foottrace's stored-record reader, without reconstructing a snapshot.

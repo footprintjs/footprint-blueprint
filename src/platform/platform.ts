@@ -24,6 +24,7 @@ export function createPlatform(config: PlatformConfig): Platform {
   const bridge = config.adapterRegistry ? createServiceBridge(config.adapterRegistry) : undefined;
   const executor = actions ? createActionExecutor(actions, bridge, {
     authorizer, handlers, traceRecorder: config.traceRecorder, onTraceError: config.onTraceError,
+    traceRecorderTimeoutMs: config.traceRecorderTimeoutMs,
     evidenceOptions: config.evidenceOptions,
     projectEvidenceActor: config.projectEvidenceActor,
     projectEvidenceRequest: config.projectEvidenceRequest,

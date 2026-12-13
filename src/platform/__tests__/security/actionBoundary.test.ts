@@ -88,3 +88,7 @@ it('captures all request scopes before a deferred binding read, including execut
     }
   }
 });
+
+it('forwards the optional trace recorder budget to the action executor', () => {
+  expect(() => createPlatform({ ...config(), traceRecorderTimeoutMs: 2001 })).toThrow(/traceRecorderTimeoutMs/);
+});
