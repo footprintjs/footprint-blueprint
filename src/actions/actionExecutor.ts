@@ -15,6 +15,8 @@ export type ActionExecutorOptions = {
   authorizer?: ActionAuthorizer;
   handlers?: ActionHandlerRegistry;
   traceRecorder?: TraceRecorder;
+  /** Optional asynchronous trace wait, independent of the native sink (0–2000 ms, default 250). */
+  traceRecorderTimeoutMs?: number;
   /** Optional observer; observer errors are always nonfatal. */
   onTraceError?: (error: unknown) => void;
   /** Trusted projection/budget settings. Defaults retain metadata only. */
@@ -43,11 +45,34 @@ function consumeNativePromise(value: unknown): boolean {
     return true;
   } catch { return false; }
 }
+/** Observe only the returned promise. A pending diagnostic cannot repeat or cancel the action. */
+async function waitForTrace(recording: Promise<void>, timeoutMs: number): Promise<void> {
+  // Preserve await semantics for native promises. Racing the host object directly
+  // would read its own "then" and can leave a rejection unobserved.
+  const observed = (async () => { await recording; })();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    const expire = () => reject(new Error('Trace recording is still pending'));
+    // An already-settled native promise gets its original turn before a zero deadline.
+    if (timeoutMs === 0) queueMicrotask(expire);
+    else timer = setTimeout(expire, timeoutMs);
+  });
+  try {
+    // The race keeps a rejection handler on the recorder even after the deadline wins.
+    await Promise.race([observed, deadline]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 /** Every invocation owns a real SDK executor. Payloads remain closure-private. */
 export function createActionExecutor(registry: ActionRegistry, bridge?: ServiceBridge, options: ActionExecutorOptions = {}): ActionExecutor {
   const authorizer = options.authorizer;
   const handlers = Object.freeze({ ...options.handlers });
   const recorder = options.traceRecorder;
+  const { traceRecorderTimeoutMs = 250 } = options;
+  if (!Number.isSafeInteger(traceRecorderTimeoutMs) || traceRecorderTimeoutMs < 0 || traceRecorderTimeoutMs > 2000) {
+    throw new TypeError('traceRecorderTimeoutMs must be an integer from 0 to 2000');
+  }
   const onTraceError = options.onTraceError;
   const evidenceOptions = Object.freeze({ ...options.evidenceOptions });
   const projectActor = options.projectEvidenceActor;
@@ -200,7 +225,10 @@ export function createActionExecutor(registry: ActionRegistry, bridge?: ServiceB
           ...(evidence ? { evidence } : {}), runtime: { library: 'footprintjs', version: footprintRuntimeVersion },
           stageMetrics: [...metrics.getMap().values()].map(metric => ({ stageName: metric.stageName, durationMs: metric.duration })),
         }) as ExecutionTrace;
-        if (recorder) try { await recorder.record(executionTrace, Object.freeze({ entityType: action.domain, entityId: action.id, ...telemetryScope })); } catch (error) { reportObserver(error); }
+        if (recorder) {
+          const recording = recorder.record(executionTrace, Object.freeze({ entityType: action.domain, entityId: action.id, ...telemetryScope }));
+          await waitForTrace(recording, traceRecorderTimeoutMs);
+        }
       } catch (error) { reportObserver(error); }
       const trace: ActionTrace = Object.freeze({ actionId, adapterId, ...telemetryScope, startedAt, completedAt });
       if (acknowledged) return Object.freeze({ actionId, status: 'success', result, duration: completedAt - startedAt, trace, executionTrace, evidence: executionTrace?.evidence ?? evidence, traceRunId: executionTrace?.runId });

@@ -1,3 +1,7 @@
+# Unreleased
+
+- Bound the optional action trace recorder wait to 250 ms by default. Hosts can set `traceRecorderTimeoutMs` from 0 through 2000 on the executor or platform. A slow recorder preserves the action outcome and reports a pending diagnostic. Native sink flushing keeps its own budget.
+
 # 2.0.0 — 2026-11-26
 
 - **Migration to 2.0.0.** Blueprint now pins footprintjs 14.3.0 and foottrace 2.3.2. Align both pins in consuming packages, regenerate the lockfile and verify that Blueprint and its engine resolve the same physical Foottrace installation.

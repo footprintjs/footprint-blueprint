@@ -33,6 +33,8 @@ export type PlatformConfig = {
   readonly actionRegistry?: ActionRegistry;
   /** Optional trace recorder for persisting execution traces */
   readonly traceRecorder?: TraceRecorder;
+  /** Time to wait for the optional trace recorder after the action completes. */
+  readonly traceRecorderTimeoutMs?: ActionExecutorOptions['traceRecorderTimeoutMs'];
   /** Trusted authorization policy; omitted means no action access. */
   readonly authorizer?: ActionAuthorizer;
   /** Exact action IDs mapped to trusted implementation ports. */
