@@ -1,4 +1,4 @@
-# Unreleased
+# 2.3.0 — 2026-12-13
 
 - Add opt-in receiving pool observations to distinguish recent customer arrivals from overdue dependency replies at the original queue decision. Missing activity leaves the existing queue evidence intact.
 
