@@ -3,6 +3,7 @@ export type { ServiceTiming, ServiceTimingSelection, ServiceTimingReceipt } from
 import { readBoundaryRequestReference } from './requestReference.js';
 import { observeQueue, projectQueue, type QueueDecision, type QueueObserver, type ServiceQueue } from './serviceQueue/index.js';
 export type { QueueDecision, QueueObservation, QueueObserver, ServiceQueue, ServiceQueueReceipt } from './serviceQueue/index.js';
+import { matchesRoot } from './serviceWait/visit.js';
 import { captureWait, reopenWait } from './serviceWait/index.js';
 import type { ServiceWaitMatch, ServiceWaitWitness, ServiceWalk } from './serviceWait/types.js';
 export type { ServiceWaitMatch, ServiceWaitWitness, ServiceWalk } from './serviceWait/types.js';
@@ -362,9 +363,8 @@ export function readServiceTiming(recording: unknown, selected: ServiceTimingSel
     if (!Array.isArray(receipts) || Object.getPrototypeOf(receipts) !== Array.prototype || receipts.length !== 1) return;
     boundedJson(receipts);
     const { diagnosis, native, record } = inspectRecording(recording);
-    const mounts = record.nativeSnapshot?.subflowResults;
     if (native.dropped || !native.present || diagnosis.coverage.attemptBinding !== 'complete'
-      || (mounts !== undefined && (!object(mounts) || Object.keys(mounts).length !== 0))) return;
+      || !record.nativeSnapshot || !matchesRoot(record.nativeSnapshot)) return;
     return joinServiceTiming(record, native.attempts, selected, receipts);
   } catch { return undefined; }
 }

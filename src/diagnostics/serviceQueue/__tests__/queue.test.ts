@@ -47,3 +47,25 @@ test('an incomplete, duplicate or backwards phase stays unknown and cannot be re
   expect(beginServiceQueue(input, () => { throw Error('clock unavailable'); })).toBeUndefined();
   expect(readServiceQueue({}, {} as any, [])).toBeUndefined();
 });
+
+test('fractional clock boundaries cannot turn a sub-millisecond wait into a measured millisecond', () => {
+  let time = 10.99;
+  const probe = beginServiceQueue(input, () => time)!;
+  time = 11;
+  probe.admit();
+  time = 100;
+  expect(probe.finish()).toBeUndefined();
+});
+
+test.each(['admit', 'finish'] as const)('a clock that calls %s again invalidates a pending measurement', method => {
+  for (const during of [2, 3]) {
+    let calls = 0;
+    const probe = beginServiceQueue(input, () => {
+      if (++calls === during) probe[method]();
+      return calls * 10;
+    })!;
+    probe.admit();
+    expect(probe.finish()).toBeUndefined();
+    expect(probe.finish()).toBeUndefined();
+  }
+});

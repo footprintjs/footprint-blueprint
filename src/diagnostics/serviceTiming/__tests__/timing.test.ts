@@ -229,3 +229,27 @@ test('queue reason belongs to the exact recorded dispatch and never follows from
   const crossed = await recorded(800);
   expect(readServiceQueue(crossed.saved, crossed.selection, [entry])).toBeUndefined();
 });
+
+test('the successful parent cannot carry contradictory failure metadata', async () => {
+  const { saved, selection, report } = await recorded(800);
+  for (const patch of [{ httpStatus: 504 }, { code: 'DEPENDENCY_AUTH_REJECTED' }, { category: 'auth' }, { causedBy: saved.boundaryEvidence[0]!.id }]) {
+    const rows = saved.boundaryEvidence.map(row => row.attemptId === selection.parentAttemptId ? { ...row, ...patch } : row);
+    expect(readServiceTiming({ ...saved, boundaryEvidence: rows }, selection, [report])).toBeUndefined();
+  }
+});
+
+test('capture and receipt must identify this entire root log when present', async () => {
+  const { saved, selection, report } = await recorded(800);
+  const { runId } = saved;
+  const read = (attachment: object) => readServiceTiming({ ...saved, nativeSnapshot: { ...saved.nativeSnapshot, ...attachment } }, selection, [report]);
+  const root = { runId, logAddress: { logRunId: runId, drillPath: [] }, commits: { from: 0, to: saved.nativeSnapshot!.commitLog.length } };
+  const capture = { ...root, version: 2, scope: 'root-log', boundary: { status: 'failed', failure: { stage: {runId, runtimeStageId:selection.runtimeStageId} } } };
+  const receipt = { ...root, version: 1, durability: 'durable', digest: 'a'.repeat(64) };
+  expect(read({ capture, receipt })).toBeDefined();
+  for (const patch of [{ runId:'other' }, { commits:{from:1,to:2} },
+    { logAddress:{logRunId:runId,drillPath:['child']} }, { logAddress:{logRunId:'other',drillPath:[]} }]) {
+    expect(read({ capture: { ...capture, ...patch } })).toBeUndefined();
+    expect(read({ capture, receipt: { ...receipt, ...patch } })).toBeUndefined();
+  }
+  expect(read({ capture: { ...capture, scope: 'nested' } })).toBeUndefined();
+});

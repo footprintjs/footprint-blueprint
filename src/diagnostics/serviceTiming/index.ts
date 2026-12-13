@@ -1,4 +1,4 @@
-import { answered, failedObservation, refusedLocally } from '../observedDecision.js';
+import { answered, failedObservation, refusedLocally, successful } from '../observedDecision.js';
 import type { BoundaryRequestReference, FailureNativeAttempt, FailureRecording } from '../types.js';
 
 /** Host selection from one authorized recording, never a model-supplied lookup. */
@@ -87,7 +87,7 @@ export function joinServiceTiming(record: FailureRecording, attempts: Attempts,
     || physical.parentAttemptId !== parentAttemptId || physical.source !== source || row.runtimeStageId !== runtimeStageId
     || refusedLocally(row) || refusedLocally(parent) || row.outcome !== attempt.outcome || parent.outcome !== call.outcome
     || row.operation !== operation || row.effect !== 'none' || parent.effect !== 'none'
-    || (call.outcome === 'ok' && !answered(call))
+    || (call.outcome === 'ok' && (!answered(call) || !successful(parent) || parent.httpStatus !== undefined))
     || call.effect !== undefined || attempt.effect !== undefined || row.sequence >= parent.sequence
     || call.target !== nativeTarget || (nativeTarget !== operation && nativeTarget.slice(nativeTarget.indexOf('.') + 1) !== operation)
     || !same(physical.requestReference, receipt.requestReference)
@@ -98,8 +98,7 @@ export function joinServiceTiming(record: FailureRecording, attempts: Attempts,
       call.startedAt + call.durationMs].every(millis)
     || startedAt < call.startedAt || startedAt + durationMs > call.startedAt + call.durationMs
     || serviceMs > durationMs || queuedMs > serviceMs || processingMs !== serviceMs - queuedMs) return;
-  const success = httpStatus >= 200 && httpStatus < 300 && answered(attempt) && row.category === 'ok'
-    && row.code === undefined && row.causedBy === undefined;
+  const success = httpStatus >= 200 && httpStatus < 300 && answered(attempt) && successful(row);
   const failure = httpStatus >= 400 && httpStatus <= 599 && failedObservation(attempt);
   if (!success && !failure) return;
   return Object.freeze({ attemptMs: durationMs, queuedMs, processingMs, unattributedMs: durationMs - serviceMs });

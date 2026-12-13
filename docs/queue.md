@@ -9,8 +9,8 @@ import { beginServiceQueue, readServiceQueue } from 'footprint-blueprint/diagnos
 const watch = beginServiceQueue({
   operation, requestReference, decision: 'queued', reason: 'workers-busy', busyWorkers, workerLimit,
 });
-await admitted;
-watch?.admit();
+// The scheduler calls admit at grant time, immediately before it releases the waiter.
+await waitForWorker({ onGrant: () => watch?.admit() });
 const response = await readResource();
 const observation = watch?.finish();
 ```

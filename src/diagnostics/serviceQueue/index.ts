@@ -53,29 +53,27 @@ export function observeQueue(input: QueueDecision, now: () => number): QueueObse
   const { operation, workerLimit, busyWorkers } = input;
   const start = now();
   if (!Number.isFinite(start) || start < 0 || start > Number.MAX_SAFE_INTEGER) return;
-  let state: 'waiting' | 'reading' | 'closed' = 'waiting';
+  let state: 'waiting' | 'reading' | 'measuring' | 'closed' = 'waiting';
   let received = start;
   return Object.freeze({
     admit() {
-      const waiting = state === 'waiting';
-      state = 'closed';
-      if (!waiting) return;
+      if (state !== 'waiting') { state = 'closed'; return; }
+      state = 'measuring';
       try {
         received = now();
-        if (Number.isFinite(received) && Math.floor(received) > Math.floor(start)) state = 'reading';
-      } catch { /* No measurement available. */ }
+        state = state === 'measuring' && Number.isFinite(received) && received - start >= 1 ? 'reading' : 'closed';
+      } catch { state = 'closed'; }
     },
     finish(): QueueObservation | undefined {
-      const reading = state === 'reading';
-      state = 'closed';
-      if (!reading) return;
+      if (state !== 'reading') { state = 'closed'; return; }
+      state = 'measuring';
       try {
         const end = now();
-        if (!Number.isFinite(end) || end < received || end > Number.MAX_SAFE_INTEGER) return;
+        if (state !== 'measuring' || !Number.isFinite(end) || end < received || end > Number.MAX_SAFE_INTEGER) return;
+        const queuedMs = Math.floor(received - start), serviceMs = Math.floor(end - start);
         return Object.freeze({ operation, requestReference, decision: 'queued', reason: 'workers-busy',
-          busyWorkers, workerLimit, queuedMs: Math.floor(received) - Math.floor(start),
-          processingMs: Math.floor(end) - Math.floor(received), serviceMs: Math.floor(end) - Math.floor(start) });
-      } catch { return; }
+          busyWorkers, workerLimit, queuedMs, processingMs: serviceMs - queuedMs, serviceMs });
+      } catch { return; } finally { state = 'closed'; }
     },
   });
 }

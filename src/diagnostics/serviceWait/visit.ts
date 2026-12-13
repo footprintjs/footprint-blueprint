@@ -21,19 +21,23 @@ function sameRoot(part: Root, snapshot: FailureNativeSnapshot): boolean {
     && part.commits.from === 0 && part.commits.to === snapshot.commitLog.length;
 }
 
-/** Only the host can authorize the history and verify its storage receipt. These are identity checks. */
-export function failedVisit(snapshot: FailureNativeSnapshot, runtimeStageId: string, reopened: boolean): boolean {
+/** Registered metadata, if present, must describe the whole root even for a successful read. */
+export function matchesRoot(snapshot: FailureNativeSnapshot, reopened = false): boolean {
   const { capture, receipt, subflowResults } = snapshot as History;
-  // This witness has no mount path. Never select among nested logs using the root's stage ID.
   if (subflowResults !== undefined && (!subflowResults || typeof subflowResults !== 'object'
     || Array.isArray(subflowResults) || Object.keys(subflowResults).length !== 0)) return false;
-  if (reopened && (receipt.version !== 1 || receipt.durability !== 'durable' || !sameRoot(receipt, snapshot)
-    || typeof receipt.digest !== 'string' || !/^[a-f0-9]{64}$/.test(receipt.digest))) return false;
-  // A redacted attempt snapshot can predate capture metadata. The reopened history must always have it.
-  if (!reopened && !Object.hasOwn(snapshot, 'capture')) return true;
-  const boundary = capture.boundary;
-  return capture.version === 2 && capture.scope === 'root-log' && sameRoot(capture, snapshot)
-    && boundary.status === 'failed' && boundary.failure.stage.runId === snapshot.runId
+  if ((reopened || Object.hasOwn(snapshot, 'receipt')) && (receipt.version !== 1 || receipt.durability !== 'durable'
+    || !sameRoot(receipt, snapshot) || typeof receipt.digest !== 'string' || !/^[a-f0-9]{64}$/.test(receipt.digest))) return false;
+  if (!Object.hasOwn(snapshot, 'capture')) return !reopened && !Object.hasOwn(snapshot, 'receipt');
+  return capture.version === 2 && capture.scope === 'root-log' && sameRoot(capture, snapshot);
+}
+
+/** Only the host can authorize the history and verify its storage receipt. These are identity checks. */
+export function failedVisit(snapshot: FailureNativeSnapshot, runtimeStageId: string, reopened: boolean): boolean {
+  if (!matchesRoot(snapshot, reopened)) return false;
+  if (!Object.hasOwn(snapshot, 'capture')) return true;
+  const { boundary } = (snapshot as History).capture;
+  return boundary.status === 'failed' && boundary.failure.stage.runId === snapshot.runId
     && boundary.failure.stage.runtimeStageId === runtimeStageId;
 }
 

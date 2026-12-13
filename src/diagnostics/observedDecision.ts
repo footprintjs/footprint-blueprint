@@ -23,3 +23,7 @@ const refusals = new Set(['CIRCUIT_OPEN', 'BUDGET_PREFLIGHT_REJECTED', 'IDEMPOTE
 export function refusedLocally(row: BoundaryEvidence): boolean {
   return row.outcome === 'blocked' || (row.code !== undefined && refusals.has(row.code));
 }
+
+export function successful(row: BoundaryEvidence): boolean {
+  return row.outcome === 'ok' && row.category === 'ok' && row.code === undefined && row.causedBy === undefined;
+}

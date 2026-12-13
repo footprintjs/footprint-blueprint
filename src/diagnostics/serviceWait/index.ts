@@ -1,14 +1,10 @@
-import { refusedLocally } from '../observedDecision.js';
-import type { BoundaryEvidence, FailureDiagnosis, FailureNativeNode, FailureNativeSnapshot, FailureRecording } from '../types.js';
+import { refusedLocally, successful } from '../observedDecision.js';
+import type { FailureDiagnosis, FailureNativeNode, FailureNativeSnapshot, FailureRecording } from '../types.js';
 import type { ServiceWaitMatch, ServiceWaitWitness, ServiceWalk } from './types.js';
 import { bindVisit, failedVisit } from './visit.js';
 
 const matchKeys = ['runtimeStageId', 'parentAttemptId', 'operation', 'source', 'openedAt', 'stoppedAt', 'waitMs', 'decision'];
 const links = Object.freeze(['deadline-selected', 'stopped-on-deadline', 'retry-of', 'reply-to-retry'] as const);
-
-function successful(row: BoundaryEvidence): boolean {
-  return row.outcome === 'ok' && row.category === 'ok' && row.code === undefined && row.causedBy === undefined;
-}
 
 /** The shared diagnostic reader already checked native identities, unique IDs and sequences, and the
  * physical reports against their native records. Require complete, unambiguous evidence for one read. */
