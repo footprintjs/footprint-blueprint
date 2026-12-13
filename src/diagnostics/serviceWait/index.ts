@@ -1,3 +1,4 @@
+import { refusedLocally } from '../observedDecision.js';
 import type { BoundaryEvidence, FailureDiagnosis, FailureNativeNode, FailureNativeSnapshot, FailureRecording } from '../types.js';
 import type { ServiceWaitMatch, ServiceWaitWitness, ServiceWalk } from './types.js';
 import { bindVisit, failedVisit } from './visit.js';
@@ -27,7 +28,7 @@ export function captureWait(recording: FailureRecording, diagnosis: FailureDiagn
       || item.parentAttemptId !== parent.attemptId || item.reportedAttempt !== i + 1)
     || first.attemptId !== attempt.attemptId || second.attemptId !== retry.attemptId
     || first.sequence >= second.sequence || second.sequence >= parent.sequence
-    || first.httpStatus !== 504 || (first.outcome !== 'failed' && first.outcome !== 'timeout')
+    || refusedLocally(first) || first.httpStatus !== 504 || (first.outcome !== 'failed' && first.outcome !== 'timeout')
     // The recorder attaches a successful HTTP status to the transport observation alone.
     || !successful(second) || second.httpStatus === undefined || !successful(parent) || parent.httpStatus !== undefined
     || !failedVisit(nativeSnapshot, match.runtimeStageId, false)) return;

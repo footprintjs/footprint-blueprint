@@ -1,4 +1,4 @@
-import { answered, failedObservation } from '../observedDecision.js';
+import { answered, failedObservation, refusedLocally } from '../observedDecision.js';
 import type { BoundaryRequestReference, FailureNativeAttempt, FailureRecording } from '../types.js';
 
 /** Host selection from one authorized recording, never a model-supplied lookup. */
@@ -85,6 +85,7 @@ export function joinServiceTiming(record: FailureRecording, attempts: Attempts,
   const attempt = attempts.get(attemptId)?.record;
   if (!physical?.requestReference || !row || !parent || !call || !attempt || physical.phase !== 'response-complete'
     || physical.parentAttemptId !== parentAttemptId || physical.source !== source || row.runtimeStageId !== runtimeStageId
+    || refusedLocally(row) || refusedLocally(parent) || row.outcome !== attempt.outcome || parent.outcome !== call.outcome
     || row.operation !== operation || row.effect !== 'none' || parent.effect !== 'none'
     || (call.outcome === 'ok' && !answered(call))
     || call.effect !== undefined || attempt.effect !== undefined || row.sequence >= parent.sequence

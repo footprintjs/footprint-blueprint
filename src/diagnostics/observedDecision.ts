@@ -1,4 +1,4 @@
-import type { FailureNativeAttempt } from './types.js';
+import type { BoundaryEvidence, FailureNativeAttempt } from './types.js';
 
 /** Both current and previously stored success labels require a completed, error-free attempt. */
 export function answered(attempt: FailureNativeAttempt): boolean {
@@ -15,4 +15,11 @@ export function failedObservation(attempt: FailureNativeAttempt): attempt is Fai
   return attempt.of !== undefined && attempt.attempt < attempt.of
     ? attempt.next === 'retry' && attempt.reason === 'retryable'
     : attempt.next === 'stop' && attempt.reason === 'exhausted';
+}
+
+/** A refusal before dispatch cannot also have measured work at a receiving service.
+ * A malformed response is different. Its body may have arrived before validation failed. */
+const refusals = new Set(['CIRCUIT_OPEN', 'BUDGET_PREFLIGHT_REJECTED', 'IDEMPOTENCY_KEY_REQUIRED', 'LOCAL_DEPENDENCY_BLOCKED']);
+export function refusedLocally(row: BoundaryEvidence): boolean {
+  return row.outcome === 'blocked' || (row.code !== undefined && refusals.has(row.code));
 }

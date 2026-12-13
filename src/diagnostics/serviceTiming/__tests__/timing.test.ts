@@ -187,3 +187,15 @@ test('a stage row cannot cover for an unreported sibling call with matching coun
   extra.attemptId = stage.series + '@1';
   expect(readServiceTiming(recording, selection, [report])).toBeUndefined();
 });
+
+test('a preflight refusal cannot be evidence of service time even with a matching failed attempt', async () => {
+  const { saved, selection, report } = await recorded(800, false);
+  expect(readServiceTiming(saved, selection, [report])).toBeDefined();
+  for (const id of [selection.attemptId, selection.parentAttemptId]) {
+    for (const outcome of ['blocked', 'failed']) {
+      const boundaryEvidence = saved.boundaryEvidence.map(row =>
+        row.attemptId === id ? { ...row, outcome, code: 'BUDGET_PREFLIGHT_REJECTED' } : row);
+      expect(readServiceTiming({ ...saved, boundaryEvidence }, selection, [report])).toBeUndefined();
+    }
+  }
+});

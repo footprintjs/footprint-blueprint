@@ -217,3 +217,10 @@ test('a recorded retry decision with its explicit attempt ceiling is valid', () 
   const stale = { ...native.executionTree, attempts: [{ ...a, of: 2 }, ...attempts.slice(1)] };
   expect(captureServiceWait({ ...changed, nativeSnapshot: { ...native, executionTree: stale } }, match)).toBeUndefined();
 });
+
+test('a circuit refusal is not an observed 504 even when marked failed', () => {
+  const { recording } = fixture();
+  const [first, ...rest] = recording.boundaryEvidence;
+  const boundaryEvidence = [{ ...first, code: 'CIRCUIT_OPEN' }, ...rest];
+  expect(captureServiceWait({ ...recording, boundaryEvidence }, match)).toBeUndefined();
+});
