@@ -1,8 +1,8 @@
 {
   "name": "footprint-blueprint",
-  "version": "2.0.0",
-  "sha256": "c81ec8d8c93b3424993c5854eb98bf4a2adec3dad028c34d1b136a0bcc3cd0ca",
-  "integrity": "sha512-qMHhFZNYkdXd7KHhrIpAwZU9RjriF/uWOorlKypg1dwKkon3CfNwS7ER2u0h+98eA+HWpY/ZY6z2SkP3jlI5qQ==",
+  "version": "2.1.0",
+  "sha256": "07c81207142d65eea59673401b9456a2672813045c8cb4b65dfac95980f87840",
+  "integrity": "sha512-y+N0yJzmVux41STDVazR4cYB3d/KlwcIfIYHSCvIeVbju7a20KyiSdDPNhsTpxnNMBOKDhQubTuJsNY5chCy0w==",
   "dependencies": {
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
