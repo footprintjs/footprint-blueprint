@@ -1,4 +1,4 @@
-# Unreleased
+# 2.1.0 — 2026-12-13
 
 - Bound the optional action trace recorder wait to 250 ms by default. Hosts can set `traceRecorderTimeoutMs` from 0 through 2000 on the executor or platform. A slow recorder preserves the action outcome and reports a pending diagnostic. Native sink flushing keeps its own budget.
 

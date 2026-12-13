@@ -60,7 +60,9 @@ Execution context is captured and deeply frozen synchronously before running the
 
 Every known-action invocation creates a fresh FootprintJS 10.0.0 executor and runs `AuthorizeAction → ValidateInput → ExecuteAction → AcknowledgeAction`. `executionTrace` includes the SDK snapshot, run ID and actual stage timing. Input, context identity, provider output and original error messages stay in private closures, outside SDK state, arguments and output. Default traces show stages without storing customer payloads, and cannot replay private requests.
 
-`traceRecorder.record` is awaited after the run. Recorder and `onTraceError` failures are nonfatal; SDK observer/snapshot failures after handler success cannot convert an acknowledged write into failure. Recorders should be bounded in latency by the host.
+After an action settles, the executor waits up to 250 ms by default for the optional `traceRecorder.record` promise. Set `traceRecorderTimeoutMs` to an integer from 0 to 2000 on the platform or executor. Zero starts recording without waiting for pending work. This budget is separate from native sink flushing and cannot interrupt synchronous recorder code.
+
+If the wait expires, `onTraceError` reports that recording is still pending. Recording may finish later. The executor handles a late rejection without reporting the timeout twice. Persistence remains unknown until confirmed separately. Recorder, observer, snapshot and diagnostic failures cannot turn an acknowledged write into a failed action.
 
 `ActionResult` retains provider `errorCode`, `httpStatus`, `traceRunId` and a nonenumerable original `cause`. `executionTrace` receives generic failure text. Response errors may contain the provider's original message; the HTTP transport must apply its normal public-error policy before serializing responses. Retry policy remains with the host/provider, especially after uncertain writes.
 
