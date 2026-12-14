@@ -1,0 +1,30 @@
+{
+  "scope": "private RC trial only",
+  "package": "footprint-blueprint",
+  "base": "52bc883390c4e5a5ba5c49ee71e2a65bafcd5699",
+  "tree": "f612b7b8a499bba97c37f46ac08bf06689052009",
+  "engine": "15.0.0-rc.0",
+  "engineSource": "4c6ec1c8dfc0d7e643d1f8228526f72f297c8225",
+  "engineIntegrity": "sha512-kfZ2CzjI/QDWFix/WutG5R0PlRvFSxw7T9dWlMyeFmCJxiSXSyR75JxIGN7IFEsKu47xIuOM2iY/QRDInVH4BA==",
+  "blueprintBase": "52bc883390c4e5a5ba5c49ee71e2a65bafcd5699",
+  "blueprintIntegrity": "sha512-E8MfJ5F6xxMNbqN3tHg+shhKikAMhbWOcRDBcz1fj6HOdSHHIOtFtUt3b/awY8SPCt/6JqHBcwzIIZdM/POcvw==",
+  "node": "24.21.0",
+  "npm": "11.19.0",
+  "pnpm": "12.11.2",
+  "reader": "3.3.1",
+  "passed": [
+    "strict frozen install",
+    "runtime identity",
+    "typecheck",
+    "build",
+    "test",
+    "test:release"
+  ],
+  "owners": {
+    "foottrace": "node_modules/.pnpm/foottrace@3.3.1/node_modules/foottrace/package.json",
+    "footprintjs": "node_modules/.pnpm/footprintjs@file+vendor+footprintjs-6c94b9e4e4cb0c8c0446cb52761f04aa270f75b09a7a586e87b6acb125cde49b.tgz_foottrace@3.3.1/node_modules/footprintjs/package.json"
+  },
+  "driverSha256": "5b41b6c47e2a391959a53a82fc634c9e564a19db0740eb1a9fb2fcee906c5b1b",
+  "lockSha256": "99923104c92bcf18a5c850d204e5a5156ddfd7c5f4c06019c960ded58afb567f",
+  "logSha256": "3b36d014ba68f7432e6cf7e806e1f93852d5914e5aa4e4ddb1509c35ca632a7d"
+}
