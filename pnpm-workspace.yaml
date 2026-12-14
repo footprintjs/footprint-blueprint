@@ -1,5 +1,2 @@
 packages:
   - .
-minimumReleaseAgeExclude:
-  - footprintjs@14.3.0
-  - foottrace@2.3.2

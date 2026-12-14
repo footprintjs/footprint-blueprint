@@ -24,7 +24,7 @@ For platform developers serving several customer profiles from one codebase.
 
 ## One package, focused modules
 
-For **version 2.3.0**, install `footprintjs@14.3.0` and its required peer `foottrace@2.3.2` together. Blueprint and the engine must resolve one physical Foottrace installation. Hosts upgrading from Blueprint 1.x should update both runtime pins and regenerate their lockfile. The [1.0 migration notes](docs/MIGRATION-1.0.md) cover previously stored decision labels.
+For **3.0.0**, use `footprintjs@14.11.0` with `foottrace@3.3.1` on Node 24.15–24.x. Hosts upgrading from 2.x should update both runtime pins together, regenerate the lockfile and check that the host, Blueprint and engine resolve one physical reader. See the [migration checklist](docs/RELEASE.md) before enabling new captures.
 
 Use Node 24.15–24.x. Source builds use TypeScript 7 and pnpm 12.11.2. Start with the entry point that matches your task:
 

@@ -154,6 +154,7 @@ test('local pnpm file validation does not relax ordinary npm full-manifest equal
 test('source candidate CLI accepts current stable versions and dependencies without immutable release approval', () => {
   const { packed, entries } = fixture();
   packed.version = '1.0.0';
+  delete packed.publishConfig.tag;
   packed.dependencies.footprintjs = '12.0.0';
   packed.dependencies.foottrace = '1.15.0';
   if (Object.hasOwn(packed.dependencies, 'footprint-blueprint'))
@@ -168,14 +169,32 @@ test('source candidate CLI accepts current stable versions and dependencies with
   assert.equal(readFileSync(join(root, 'scripts/release/reviewed.json'), 'utf8'), before);
 });
 
-test('source candidates reject malformed or prerelease source versions and dependencies', () => {
+test('source candidates reject malformed or unmarked prereleases and all prerelease dependencies', () => {
   const { entries } = fixture();
   for (const version of ['1', '1.0', '01.0.0', '1.0.0-rc.1', '1.0.0+build', '9007199254740992.0.0', null, 1]) {
-    const current = clone(source); current.version = version;
+    const current = clone(source); current.version = version; delete current.publishConfig.tag;
     assert.throws(() => assertCandidate(clone(current), current, entries), /stable source version/);
   }
   for (const value of ['01.0.0', '9007199254740992.0.0', null, 1]) {
     const current = clone(source); current.dependencies.footprintjs = value;
     assert.throws(() => assertCandidate(clone(current), current, entries), /exact portable stable/);
   }
+});
+
+test('only an explicit next build can use a canonical major preview and all dependencies stay stable', () => {
+  const { packed, entries } = fixture();
+  packed.version = '4.0.0-rc.0';
+  packed.publishConfig.tag = 'next';
+  assertCandidate(clone(packed), packed, entries);
+  for (const version of ['4.0.0', '4.0.1-rc.0', '4.0.0-beta.0', '4.0.0-rc.00', '4.0.0-rc.1+meta', '04.0.0-rc.1', '4.0.0-rc.9007199254740992']) {
+    const bad = { ...packed, version };
+    assert.throws(() => assertCandidate(clone(bad), bad, entries));
+  }
+  for (const tag of [undefined, 'latest', 'other']) {
+    const bad = clone(packed);
+    bad.publishConfig.tag = tag;
+    assert.throws(() => assertCandidate(clone(bad), bad, entries));
+  }
+  packed.dependencies.foottrace = '4.0.0-rc.1';
+  assert.throws(() => assertCandidate(clone(packed), packed, entries), /exact portable stable/);
 });

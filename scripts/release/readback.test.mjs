@@ -30,14 +30,18 @@ const metadata = expected => ({ ...manifest, dist: { integrity: expected.integri
 
 // The real CLI runs in a private directory with only tar, gzip and a recording stand-in
 // for npm on PATH. No real package manager, credentials or network are available.
-function isolatedRunner(t) {
+function isolatedRunner(t, { preview = false, reviewTag, packageTag } = {}) {
+  const version = preview ? '2.0.0-rc.0' : identity.version;
+  const pkg = { ...manifest, version, publishConfig: { ...manifest.publishConfig, tag: packageTag } };
+  const target = registry + identity.name + '/' + version;
+  const tarball = registry + identity.name + '/-/' + identity.name + '-' + version + '.tgz';
   const dir = mkdtempSync(join(tmpdir(), 'readback-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'package'));
-  writeFileSync(join(dir, 'package/package.json'), JSON.stringify(manifest));
+  writeFileSync(join(dir, 'package/package.json'), JSON.stringify(pkg));
   const file = join(dir, 'fixture.tgz');
   execFileSync('tar', ['-czf', file, '-C', dir, 'package']);
-  const reviewed = approval(readFileSync(file));
+  const reviewed = { ...approval(readFileSync(file)), version, tag: reviewTag };
   writeFileSync(join(dir, 'reviewed.json'), JSON.stringify(reviewed));
   for (const name of ['run.mjs', 'guards.mjs', 'readback.mjs']) {
     copyFileSync(new URL(name, import.meta.url), join(dir, name));
@@ -45,7 +49,7 @@ function isolatedRunner(t) {
   writeFileSync(join(dir, 'tar'), '#!/bin/sh\nexec /usr/bin/tar "$@"\n', { mode: 0o755 });
   // GNU tar launches gzip by name even when reading a local archive.
   writeFileSync(join(dir, 'gzip'), '#!/bin/sh\nexec /usr/bin/gzip "$@"\n', { mode: 0o755 });
-  writeFileSync(join(dir, 'npm'), '#!/bin/sh\necho "$1" >> attempts\nexit "$FAKE_EXIT"\n', { mode: 0o755 });
+  writeFileSync(join(dir, 'npm'), '#!/bin/sh\necho "$1" >> attempts\nprintf "%s\\n" "$@" >> arguments\nexit "$FAKE_EXIT"\n', { mode: 0o755 });
   writeFileSync(join(dir, 'attempts'), '');
   const fake = join(dir, 'fake.mjs');
   writeFileSync(fake, `
@@ -55,10 +59,10 @@ function isolatedRunner(t) {
     globalThis.setTimeout = (fn, delay) => { time += delay; queueMicrotask(fn); };
     globalThis.fetch = async (location, init) => {
       if ((init.method ?? 'GET') !== 'GET') throw new Error('Unexpected method');
-      if (location === ${JSON.stringify(url)} && time >= 180000) {
-        return Response.json(${JSON.stringify(metadata(reviewed))});
+      if (location === ${JSON.stringify(target)} && time >= 180000) {
+        return Response.json(${JSON.stringify({ ...pkg, dist: { integrity: reviewed.integrity, tarball } })});
       }
-      if (location === ${JSON.stringify(archiveUrl)} && time >= 399000) {
+      if (location === ${JSON.stringify(tarball)} && time >= 399000) {
         return new Response(readFileSync('fixture.tgz'));
       }
       return Response.json({ error: 'not found' }, {status: 404});
@@ -72,6 +76,8 @@ function isolatedRunner(t) {
         ACTIONS_ID_TOKEN_REQUEST_URL: 'https://fixture.invalid', ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'fixture', ...env },
     });
     return { ...child, events: child.stdout.trim().split('\n').filter(Boolean).map(line => JSON.parse(line)),
+      args: child.status === 0 && mode === 'publish' && child.stdout.includes('submission-attempted')
+        ? readFileSync(join(dir, 'arguments'), 'utf8').trim().split('\n') : [],
       calls: readFileSync(join(dir, 'attempts'), 'utf8') };
   };
 }
@@ -172,5 +178,26 @@ test('access refusal, changed identity, malformed data, wrong URL or wrong bytes
     const sim = simulate(responses);
     await assert.rejects(sim.run);
     assert.equal(sim.attempts.length, 0);
+  }
+});
+
+test('publisher binds the npm tag to the reviewed channel and rejects mismatches before submission', t => {
+  for (const [preview, tag] of [[false, undefined], [true, 'next']]) {
+    const result = isolatedRunner(t, { preview, packageTag: tag, reviewTag: tag })('publish');
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.calls, 'publish\n');
+    assert.deepEqual(result.args.filter(a => a.startsWith('--tag')), ['--tag=' + (tag ?? 'latest')]);
+    assert.ok(result.args.includes('--provenance'));
+    assert.ok(result.args.includes('--ignore-scripts'));
+    assert.equal(result.events.at(-1).event, 'verified');
+  }
+  for (const [preview, packageTag, reviewTag] of [
+    [true, 'next', undefined], [true, undefined, 'next'], [true, 'latest', 'latest'],
+    [true, 'next', 'latest'], [false, 'next', 'next'], [false, undefined, 'other'],
+  ]) {
+    const result = isolatedRunner(t, { preview, packageTag, reviewTag })('publish');
+    assert.notEqual(result.status, 0);
+    assert.equal(result.calls, '');
+    assert.deepEqual(result.events, []);
   }
 });

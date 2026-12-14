@@ -1,6 +1,8 @@
 # Source candidate and release runbook
 
-The current Blueprint source candidate is 2.3.0 with exact dependencies on footprintjs 14.3.0 and foottrace 2.3.2. Its pull-request workflow produces the checked source archive. A downstream rehearsal can consume that exact archive before a separate release review and publication. Verify its digest and resolve the Foottrace package from both the host and its engine.
+Blueprint 3.0.0 pins footprintjs 14.11.0 and foottrace 3.3.1. Migrate readers before enabling new captures. Check one saved record and a missing-evidence case with the installed packages. Older readers may report a newer writer for opt-in captures. Preserve the original records and keep unsupported evidence unknown.
+
+After a clean install, run `npm ls footprintjs foottrace --all`. Resolve foottrace from the host, Blueprint and the engine and compare the real paths. Investigate duplicate copies even if the version strings match. Test the checked preview under `next` in downstream consumers before preparing the stable package. The source repository documents the channel checks in `scripts/release/README.md`.
 
 ## Historical 1.0.0 release kit
 
@@ -31,9 +33,9 @@ Diagnostics must preserve genuine native run, stage and physical attempt identit
 
 ## Source CI does not approve a release
 
-Ordinary pull requests, main pushes and non-publishing manual runs pack the current source and run `node scripts/release/check-candidate.mjs release/package.tgz`. This checks the complete packed/source manifest, trusted package and publisher identity, a stable source version, exact portable stable dependencies, archive containment, required documentation and all declared main/type/export targets. A new source version or dependency version can pass these source checks without changing the historical immutable release approval. Local pnpm candidate preparation reuses the same archive-file validator alongside its existing identity/runtime checks; pnpm’s development-manifest normalization does not relax the complete-manifest comparison used by npm source CI. The result is a checked source candidate, not immutable release approval; the workflow artifact is named `checked-source-package`.
+Ordinary pull requests, main pushes and non-publishing manual runs pack the current source and run `node scripts/release/check-candidate.mjs release/package.tgz`. This checks the complete packed/source manifest, trusted package and publisher identity, a stable version or a major preview explicitly marked for `next`, exact portable stable dependencies, archive containment, required documentation and all declared main/type/export targets. A new source version or dependency version can pass these source checks without changing the historical immutable release approval. Local pnpm candidate preparation reuses the same archive-file validator alongside its existing identity/runtime checks; pnpm’s development-manifest normalization does not relax the complete-manifest comparison used by npm source CI. The result is a checked source candidate, not immutable release approval; the workflow artifact is named `checked-source-package`.
 
-An explicit publication still runs the unchanged immutable archive verifier and registry preflight before uploading its artifact. The main-only publication job independently checks the same reviewed hashes, package, registry dependencies and OIDC authorization again. A changed README or metadata can pass source CI while publication remains refused until a fresh archive receives its separate exact-byte review. Source CI never updates `scripts/release/reviewed.json` or selects a new version.
+An explicit publication still runs the immutable archive and channel checks and registry preflight before uploading its artifact. The main-only publication job independently checks the same reviewed hashes, package, registry dependencies and OIDC authorization again. A changed README or metadata can pass source CI while publication remains refused until a fresh archive receives its separate exact-byte review. Source CI never updates `scripts/release/reviewed.json` or selects a new version.
 
 ## Pack source candidates
 

@@ -1,3 +1,7 @@
+# 3.0.0 — 2026-12-14
+
+- Migration: Install footprintjs 14.11.0 and foottrace 3.3.1 together. Regenerate the host lockfile and confirm the engine and Blueprint share one physical reader. Upgrade readers before writing new captures.
+
 # 2.3.0 — 2026-12-13
 
 - Add opt-in receiving pool observations to distinguish recent customer arrivals from overdue dependency replies at the original queue decision. Missing activity leaves the existing queue evidence intact.
