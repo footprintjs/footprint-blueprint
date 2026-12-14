@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { verifyReadback } from './readback.mjs';
-import { assertArchive, assertPackage, registryState } from './guards.mjs';
+import { assertArchive, assertPackage, registryState, releaseTag } from './guards.mjs';
 
 const expected = JSON.parse(await readFile(new URL('./reviewed.json', import.meta.url), 'utf8'));
 const [mode, input] = process.argv.slice(2);
@@ -47,7 +47,7 @@ if (mode !== 'archive') {
     assert.ok(process.env.ACTIONS_ID_TOKEN_REQUEST_URL && process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN, 'GitHub OIDC is required.');
     // A thrown/uncertain publication is never retried here. Inspect npm before another invocation.
     record('submission-attempted');
-    execFileSync('npm', ['publish', archive, '--registry=https://registry.npmjs.org/', '--access=public', '--provenance', '--ignore-scripts'], { stdio: 'inherit', env: process.env });
+    execFileSync('npm', ['publish', archive, '--tag=' + releaseTag(pkg), '--registry=https://registry.npmjs.org/', '--access=public', '--provenance', '--ignore-scripts'], { stdio: 'inherit', env: process.env });
     record('submission-returned');
   }
   if (mode === 'preflight' && result.state === 'absent') {

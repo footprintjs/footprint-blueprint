@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { releaseTag } from './guards.mjs';
 
 const stableVersion = value => typeof value === 'string'
   && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value)
@@ -17,7 +18,7 @@ export function assertCandidateIdentity(source, trusted) {
 export function assertCandidate(packed, source, entries) {
   assert.deepEqual(packed, source, 'Packed manifest must match the complete current source manifest.');
   assert.notEqual(packed.private, true, 'A public source candidate cannot be private.');
-  assert.ok(stableVersion(packed.version), 'Candidate must declare a stable source version.');
+  releaseTag(packed);
   assert.ok(Object.values(packed.dependencies ?? {}).every(stableVersion), 'Candidate dependencies must remain exact portable stable versions.');
   assertCandidateFiles(packed, entries);
 }

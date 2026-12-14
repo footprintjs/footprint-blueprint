@@ -1,6 +1,8 @@
 # Source candidate and release runbook
 
-The current Blueprint source candidate is 2.3.0 with exact dependencies on footprintjs 14.3.0 and foottrace 2.3.2. Its pull-request workflow produces the checked source archive. A downstream rehearsal can consume that exact archive before a separate release review and publication. Verify its digest and resolve the Foottrace package from both the host and its engine.
+Blueprint 3.0.0 pins footprintjs 14.11.0 and foottrace 3.3.1. Migrate readers before enabling new captures. Check one saved record and a missing-evidence case with the installed packages. Older readers may report a newer writer for opt-in captures. Preserve the original records and keep unsupported evidence unknown.
+
+After a clean install, run `npm ls footprintjs foottrace --all`. Resolve foottrace from the host, Blueprint and the engine and compare the real paths. Investigate duplicate copies even if the version strings match. Test the checked preview under `next` in downstream consumers before preparing the stable package. The source repository documents the channel checks in `scripts/release/README.md`.
 
 ## Historical 1.0.0 release kit
 
