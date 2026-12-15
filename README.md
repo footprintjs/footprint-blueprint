@@ -24,7 +24,7 @@ For platform developers serving several customer profiles from one codebase.
 
 ## One package, focused modules
 
-For **4.0.0-rc.0**, use `footprintjs@15.0.0` with `foottrace@3.3.1`. If your application pins either package, align its versions, regenerate the lockfile and check that the host and Blueprint resolve the same engine and reader. See the [migration checklist](docs/RELEASE.md) before enabling new captures.
+For **4.0.0**, use `footprintjs@15.0.0` with `foottrace@3.3.1`. If your application pins either package, align its versions, regenerate the lockfile and check that the host and Blueprint resolve the same engine and reader. See the [migration checklist](docs/RELEASE.md) before enabling new captures.
 
 Use Node 24.15–24.x. Source builds use TypeScript 7 and pnpm 12.11.2. Start with the entry point that matches your task:
 
