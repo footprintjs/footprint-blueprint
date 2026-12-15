@@ -1,12 +1,12 @@
 {
   "name": "footprint-blueprint",
-  "version": "3.0.0",
-  "sha256": "abe810c5c9871dabf965bffa7cb3a1cf24b7bf2f7fe4cdfd85c5ceba098495fc",
-  "integrity": "sha512-wxdnG3WSnOTM36T61/T2y5+5bcNnYOXytrMU/Ugp+ilvnl6e4+u91GHhuce93crIcxVZ7fv6aQmIDJSiyqxTeA==",
+  "version": "4.0.0-rc.0",
+  "sha256": "60c31b5482f0498cb3fd2dfefab8facc4787c36d38d1609e2ab7a2d586fd112a",
+  "integrity": "sha512-OOd8EESOQSwG8LKkCbISsCskDsIrygepsfMNRV5wo0YF0NOlkyChoZ7F0X5/r42jipUe3crzMBy2mqJrc75/8w==",
   "dependencies": {
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
-    "footprintjs": "14.11.0",
+    "footprintjs": "15.0.0",
     "foottrace": "3.3.1"
   },
   "runtime": [
@@ -22,8 +22,8 @@
     },
     {
       "name": "footprintjs",
-      "version": "14.11.0",
-      "integrity": "sha512-3Hevi/cxaCJx0b4gsULJ7qbJM9+Fpu5YS/T5t477H50jYbJOT9bTtLJg71yVTMuBtYb0U0O+dNt+T8WYEiImGg=="
+      "version": "15.0.0",
+      "integrity": "sha512-+qR4H3MDKxk4oVp6pYWOfwJjBOoyluIQbWSr4Acv7h6a9a8sjeHI3SNR8bqk7Affhib7zps/QNbXur54XAOAoQ=="
     },
     {
       "name": "foottrace",
@@ -32,5 +32,6 @@
     }
   ],
   "githubRepository": "footprintjs/footprint-blueprint",
-  "repository": "git+https://github.com/footprintjs/footprint-blueprint.git"
+  "repository": "git+https://github.com/footprintjs/footprint-blueprint.git",
+  "tag": "next"
 }

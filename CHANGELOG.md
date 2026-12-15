@@ -1,3 +1,7 @@
+# 4.0.0-rc.0 — 2026-12-15
+
+- Migration: Align the host and Blueprint on FootPrintJS 15.0.0 and Foottrace 3.3.1. Rebuild the lockfile and check that both use one copy of each package. Separate engines can cause a known timeout to appear as an unknown failure. Hosts on FootPrintJS 14 should stay on Blueprint 3.0.0.
+
 # 3.0.0 — 2026-12-14
 
 - Migration: Install footprintjs 14.11.0 and foottrace 3.3.1 together. Regenerate the host lockfile and confirm the engine and Blueprint share one physical reader. Upgrade readers before writing new captures.
