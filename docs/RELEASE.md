@@ -1,6 +1,8 @@
 # Source candidate and release runbook
 
-Blueprint 4.0.0 pins footprintjs 15.0.0 and foottrace 3.3.1. Applications that still require FootPrintJS 14 should stay on Blueprint 3.0.0 until they can align their engine versions. Migrate readers before enabling new captures. Check one saved record and a missing-evidence case with the installed packages. Older readers may report a newer writer for opt-in captures. Preserve the original records and keep unsupported evidence unknown.
+Blueprint 5.0.0 pins `footprintjs@15.2.0` and `foottrace@4.0.0`. Applications that require Foottrace 3 can stay on Blueprint 4.0.0. Hosts on FootPrintJS 14 should stay on Blueprint 3.0.0.
+
+Update readers before enabling new captures. Handle `derived` and `recorded-derivation` in exhaustive graph switches. Reopen one saved record and a missing-evidence case with the installed packages. Preserve the original records and keep unsupported evidence unknown.
 
 After a clean install, run `npm ls footprintjs foottrace --all`. Resolve foottrace from the host, Blueprint and the engine and compare the real paths. Investigate duplicate copies even if the version strings match. Test the checked preview under `next` in downstream consumers before preparing the stable package. The source repository documents the channel checks in `scripts/release/README.md`.
 
