@@ -1,6 +1,6 @@
 {
   "name": "footprint-blueprint",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "TypeScript platform modules for scoped tenant profiles, feature configuration, adapter routing and action execution with retained evidence.",
   "type": "module",
   "main": "./dist/index.js",
@@ -87,8 +87,8 @@
   "dependencies": {
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
-    "footprintjs": "15.0.0",
-    "foottrace": "3.3.1"
+    "footprintjs": "15.2.0",
+    "foottrace": "4.0.0"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
