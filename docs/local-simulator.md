@@ -6,6 +6,8 @@ The intended fault is a test input. Only actual response observations from a sep
 
 The host owns isolation. Use synthetic stores, loopback only and vetted in-process adapters. This helper does not sandbox a callback. Exclude the route and module from production. Operator-facing labels are public and must contain no private data.
 
+Define each fault as a plain record of enumerable string keys with string, boolean or finite number values. The registry snapshots the fields once. It rejects class instances, arrays, nested objects, hidden fields, symbols and accessors. Use trusted plain data only. A JavaScript proxy can still intercept inspection.
+
 ## A local example
 
 ```ts
@@ -25,8 +27,8 @@ const sample = createSimulator(
     }],
   }],
 );
-const menu = sample.catalog;
-const observation = await sample.run(menu[0].id);
+console.log(sample.catalog);
+console.log(await sample.run('inventory-unavailable'));
 ```
 
 This example models a reply entirely in memory. For an application test, route the callback through the real local handler with a disposable dependency and record what the handler returns. Keep the menu separate from the resulting evidence.

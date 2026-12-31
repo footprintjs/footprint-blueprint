@@ -5,6 +5,25 @@ const display = (value: unknown) => typeof value === 'string' && value.trim() ==
   value.length > 0 && value.length <= 100 && !/[\u0000-\u001f\u007f]/u.test(value);
 function reject(): never { throw new TypeError('Invalid simulation catalog'); }
 
+/** Snapshot primitive fields only. Reject invalid data before invoking getters. */
+function snapshot(faults: object, fault: string) {
+  const entry = Object.getOwnPropertyDescriptor(faults, fault);
+  if (!entry?.enumerable || !('value' in entry)) reject();
+  const value: unknown = entry.value;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) reject();
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== null && prototype !== Object.prototype) reject();
+  const fields = Object.getOwnPropertyDescriptors(value);
+  for (const name of Reflect.ownKeys(fields)) {
+    if (typeof name !== 'string') reject();
+    const field = fields[name];
+    if (!field?.enumerable || !('value' in field)) reject();
+    const item: unknown = field.value;
+    if (typeof item !== 'boolean' && typeof item !== 'string' && !Number.isFinite(item)) reject();
+  }
+  return Object.freeze(Object.create(prototype, fields));
+}
+
 /** The host registers trusted code here, never a browser-supplied endpoint or fault script. */
 export function register<F extends Record<string, object>, T>(faults: F, operations: readonly Operation<F, T>[]) {
   const ports = new Map<string, NonNullable<Run<T>['port']>>();
@@ -18,10 +37,7 @@ export function register<F extends Record<string, object>, T>(faults: F, operati
       const address = JSON.stringify([category, service, api, label]);
       if (!key(id) || ports.has(id) || !key(fault) || !Object.hasOwn(faults, fault) ||
           typeof run !== 'function' || !display(label) || labels.has(address)) reject();
-      const value = faults[fault];
-      if (!value || typeof value !== 'object' || Array.isArray(value)) reject();
-      const input = Object.freeze({ ...value });
-      if (Object.values(input).some(v => !['number', 'string', 'boolean'].includes(typeof v))) reject();
+      const input = snapshot(faults, fault);
       ports.set(id, () => run(input));
       labels.add(address);
       catalog.push(Object.freeze({ id, category, service, api, fault, label }));

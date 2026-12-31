@@ -27,6 +27,26 @@ describe('local simulation boundary', () => {
     expect(() => createSimulator(faults, [{...row, cases: [item]}, {...row, api: 'New', cases: [item]}])).toThrow();
     expect(item.run).not.toHaveBeenCalled();
   });
+  it('refuses non-data fields and class instances without executing accessors', () => {
+    const read = vi.fn(() => 500);
+    const run = vi.fn();
+    const register = (catalog: unknown) => createSimulator(catalog as never, [{ ...row, cases: [{ ...scenario, run }] }] as never);
+    for (const value of [new Date(), { [Symbol()]: { count: 1 } }, Object.defineProperty({}, 'hidden', { value: 1 }),
+      Object.defineProperty({}, 'status', { enumerable: true, get: read }), { nested: {} }, [1], { status: Infinity }]) {
+      expect(() => register({ 'http-400': value })).toThrow('Invalid simulation');
+    }
+    expect(() => register(Object.defineProperty({}, 'http-400', { enumerable: true, get: read }))).toThrow();
+    expect(read).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+  it('snapshots the original scalar fields once', async () => {
+    const input = { status: 400, retry: false, kind: 'request' };
+    const sim = createSimulator({ 'http-400': input }, [{ ...row, cases: [{ ...scenario, run: fault => fault }] }]);
+    input.status = 200;
+    const reply = await sim.run('refused');
+    expect(reply).toEqual({ status: 400, retry: false, kind: 'request' });
+    expect(Object.isFrozen(reply)).toBe(true);
+  });
   it('never invokes a port for an unknown id, URL, object, or inherited key', async () => {
     const fn = vi.fn(async () => 'ok'), sim = make(fn);
     for (const key of [null, 'constructor', 'missing', 'toString', {id:'refused'}, 'https://invalid.test/', ' refused']) {
