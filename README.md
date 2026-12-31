@@ -24,7 +24,7 @@ For platform developers serving several customer profiles from one codebase.
 
 ## One package, focused modules
 
-**Blueprint 5.0.0** uses `footprintjs@15.2.0` and `foottrace@4.0.0`. Keep Blueprint 4.0.0 if your application requires Foottrace 3. Follow the [migration checklist](docs/RELEASE.md) to verify that your app and Blueprint share one engine and reader before enabling new captures.
+**Blueprint 5.0.0** uses `footprintjs@17.0.1` and `foottrace@4.6.3`. Keep Blueprint 4.0.0 if your application requires Foottrace 3. Follow the [migration checklist](docs/RELEASE.md) to verify that your app and Blueprint share one engine and reader before enabling new captures.
 
 Use Node 24.15–24.x. Source builds use TypeScript 7 and pnpm 12.11.2. Start with the entry point that matches your task:
 

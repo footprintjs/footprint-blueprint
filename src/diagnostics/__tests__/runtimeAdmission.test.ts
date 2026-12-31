@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FlowChartBuilder, FlowChartExecutor } from 'footprintjs';
+import { FlowChartBuilder, FlowChartExecutor, flowChart, interrupt, refuseAnswer } from 'footprintjs';
 import { createRecordGraph, explain } from 'foottrace/cause';
 import { createBoundaryRecorder } from '../runtime.js';
 import { diagnoseFailureRecording } from '../index.js';
@@ -37,6 +37,32 @@ describe('installed engine and record runtime admission', () => {
     expect(diagnosis.coverage.upstreamRootCause).toBe('unknown');
     expect(diagnosis.coverage.physicalTransportAttempts).toBeNull();
     expect(diagnosis.coverage.sdkRetryDecisions).toBe('unknown');
+  });
+
+  it('keeps an actual refused answer distinct from exhausted retries or a confirmed effect', async () => {
+    const chart = flowChart('Review', scope => {
+      const answer = interrupt(scope, { reason: 'Review?' });
+      if (answer !== 'approve') refuseAnswer(scope, new Error('Invalid answer'));
+    }, 'review', { retry: { attempts: 3 } }).setLogger(quiet).build();
+    const first = new FlowChartExecutor(chart);
+    await first.run();
+    expect(first.isPaused()).toBe(true);
+    const resumed = new FlowChartExecutor(chart);
+    await expect(resumed.resume(JSON.parse(JSON.stringify(first.getCheckpoint())), 'other')).rejects.toThrow('Invalid answer');
+    const snapshot = JSON.parse(JSON.stringify(resumed.getSnapshot({ redact: true })));
+    expect(snapshot.executionTree.attempts).toMatchObject([{ next: 'stop', reason: 'refused', outcome: 'failed' }]);
+    const recording: FailureRecording = {
+      schemaVersion: 1, storeId: 'fixture-store', runId: snapshot.runId, flowId: 'fixture-flow',
+      nativeSnapshot: snapshot, boundaryEvidence: [], diagnostics: { persistence: 'stored', observer: 'ok' },
+    };
+    const diagnosis = diagnoseFailureRecording(recording);
+    expect(diagnosis.status).toBe('unknown');
+    expect(diagnosis.coverage.externalEffect).toBe('unknown');
+    expect(diagnosis.consequences.map(item => item.code)).not.toContain('RETRY_EXHAUSTED_RECORDED');
+    for (const change of [{ next: 'retry' }, { next: 'done', outcome: 'ok' }]) {
+      Object.assign(snapshot.executionTree.attempts[0], change);
+      expect(() => diagnoseFailureRecording(recording)).toThrow('Failure recording is invalid');
+    }
   });
 
   it('still reads stored succeeded labels without rewriting the imported record', async () => {
