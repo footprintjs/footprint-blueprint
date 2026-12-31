@@ -1,13 +1,13 @@
 {
   "name": "footprint-blueprint",
-  "version": "4.0.0",
-  "sha256": "e2d0428feb50861f1a78b1ebf44f562cf5984ed73250bacbd1ce24c2799aa521",
-  "integrity": "sha512-+NcvenpAngMxTAiEqcjb8AvPXuHXv+Ng8+F7Y7yKpdKHFi8YvXyRsKyiHrscP1DrUyiyfM7hoMUkmjrkcXHygA==",
+  "version": "5.0.0-rc.0",
+  "sha256": "cd4d62c9800670a42559fa6b08053f7d0e75c455441cb406b4a7281fbc5d6140",
+  "integrity": "sha512-astFv4ZWUjuJfwSbbtzhyITu+qt1XlY+jdhC2QV44LMg6zdrJ36Dk32xabhk8DsUUWt8cHRkaQB4MLDsiSJeAQ==",
   "dependencies": {
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
-    "footprintjs": "15.0.0",
-    "foottrace": "3.3.1"
+    "footprintjs": "17.0.1",
+    "foottrace": "4.6.3"
   },
   "runtime": [
     {
@@ -22,15 +22,16 @@
     },
     {
       "name": "footprintjs",
-      "version": "15.0.0",
-      "integrity": "sha512-+qR4H3MDKxk4oVp6pYWOfwJjBOoyluIQbWSr4Acv7h6a9a8sjeHI3SNR8bqk7Affhib7zps/QNbXur54XAOAoQ=="
+      "version": "17.0.1",
+      "integrity": "sha512-vbDJDOq79l6byNnBUSsi65I8T3Ti5T/EVcSwUzSEt80fiP7tWcCzSbJBIVQPqz4fc1YTDFTqfuNBCk1vuSoqWw=="
     },
     {
       "name": "foottrace",
-      "version": "3.3.1",
-      "integrity": "sha512-EeGa+UoCLFe7Jx89YHE/vGSKvTNQgIl8BbCR7M4QY6zrb84I7Ue709lqPVqVemrADgQEejeQf5nFjeHt2lOPlA=="
+      "version": "4.6.3",
+      "integrity": "sha512-sq2aKRJXGI183/70ciqcKaoqvJtpt5fl0/2NenpKo0tKs9cXph6F/y1Fiq85y7H1SechFSfBi/M/96ehLFJ29w=="
     }
   ],
   "githubRepository": "footprintjs/footprint-blueprint",
-  "repository": "git+https://github.com/footprintjs/footprint-blueprint.git"
+  "repository": "git+https://github.com/footprintjs/footprint-blueprint.git",
+  "tag": "next"
 }
