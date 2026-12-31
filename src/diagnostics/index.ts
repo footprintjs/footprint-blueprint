@@ -24,10 +24,10 @@ const OUTCOMES = ['ok', 'failed', 'timeout', 'aborted', 'blocked'];
 const NATIVE_OUTCOMES = ['ok', 'failed', 'timeout', 'aborted', 'paused'];
 const REASONS: readonly string[] = attemptDecisionReasons;
 const NEXT = ['retry', 'done', 'stop'];
-// The engine stops on a refused question or answer before consulting its retry policy.
+// A refusal can survive a timeout, but a cancellation wins the engine's earlier stop rule.
 function validDecision(next: string, reason: string, outcome: string): boolean {
   return NEXT.includes(next) && REASONS.includes(reason)
-    && (reason !== 'refused' || next === 'stop' && outcome !== 'ok' && outcome !== 'paused');
+    && (reason !== 'refused' || next === 'stop' && (outcome === 'failed' || outcome === 'timeout'));
 }
 const LOCAL_CODES = ['CIRCUIT_OPEN', 'BUDGET_PREFLIGHT_REJECTED', 'IDEMPOTENCY_KEY_REQUIRED', 'MALFORMED_RESPONSE', 'LOCAL_DEPENDENCY_BLOCKED'];
 const LOCAL_FINDINGS = {
