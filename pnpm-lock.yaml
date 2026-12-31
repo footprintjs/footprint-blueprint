@@ -173,11 +173,11 @@ importers:
         specifier: 3.0.1
         version: 3.0.1(ajv@8.20.0)
       footprintjs:
-        specifier: 15.0.0
-        version: 15.0.0(foottrace@3.3.1)
+        specifier: 17.0.1
+        version: 17.0.1(foottrace@4.6.3)
       foottrace:
-        specifier: 3.3.1
-        version: 3.3.1
+        specifier: 4.6.3
+        version: 4.6.3
     devDependencies:
       '@types/node':
         specifier: 24.19.2
@@ -504,18 +504,18 @@ packages:
       picomatch:
         optional: true
 
-  footprintjs@15.0.0:
-    resolution: {integrity: sha512-+qR4H3MDKxk4oVp6pYWOfwJjBOoyluIQbWSr4Acv7h6a9a8sjeHI3SNR8bqk7Affhib7zps/QNbXur54XAOAoQ==}
+  footprintjs@17.0.1:
+    resolution: {integrity: sha512-vbDJDOq79l6byNnBUSsi65I8T3Ti5T/EVcSwUzSEt80fiP7tWcCzSbJBIVQPqz4fc1YTDFTqfuNBCk1vuSoqWw==}
     engines: {node: '>=22'}
     peerDependencies:
-      foottrace: ^3.1.0
+      foottrace: ^3.1.0 || ^4.0.0
       zod: ^3.0.0 || ^4.0.0
     peerDependenciesMeta:
       zod:
         optional: true
 
-  foottrace@3.3.1:
-    resolution: {integrity: sha512-EeGa+UoCLFe7Jx89YHE/vGSKvTNQgIl8BbCR7M4QY6zrb84I7Ue709lqPVqVemrADgQEejeQf5nFjeHt2lOPlA==}
+  foottrace@4.6.3:
+    resolution: {integrity: sha512-sq2aKRJXGI183/70ciqcKaoqvJtpt5fl0/2NenpKo0tKs9cXph6F/y1Fiq85y7H1SechFSfBi/M/96ehLFJ29w==}
     engines: {node: '>=22'}
 
   fsevents@2.3.3:
@@ -932,11 +932,11 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  footprintjs@15.0.0(foottrace@3.3.1):
+  footprintjs@17.0.1(foottrace@4.6.3):
     dependencies:
-      foottrace: 3.3.1
+      foottrace: 4.6.3
 
-  foottrace@3.3.1: {}
+  foottrace@4.6.3: {}
 
   fsevents@2.3.3:
     optional: true

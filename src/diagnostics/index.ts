@@ -24,6 +24,11 @@ const OUTCOMES = ['ok', 'failed', 'timeout', 'aborted', 'blocked'];
 const NATIVE_OUTCOMES = ['ok', 'failed', 'timeout', 'aborted', 'paused'];
 const REASONS: readonly string[] = attemptDecisionReasons;
 const NEXT = ['retry', 'done', 'stop'];
+// A refusal can survive a timeout, but a cancellation wins the engine's earlier stop rule.
+function validDecision(next: string, reason: string, outcome: string): boolean {
+  return NEXT.includes(next) && REASONS.includes(reason)
+    && (reason !== 'refused' || next === 'stop' && (outcome === 'failed' || outcome === 'timeout'));
+}
 const LOCAL_CODES = ['CIRCUIT_OPEN', 'BUDGET_PREFLIGHT_REJECTED', 'IDEMPOTENCY_KEY_REQUIRED', 'MALFORMED_RESPONSE', 'LOCAL_DEPENDENCY_BLOCKED'];
 const LOCAL_FINDINGS = {
   BUDGET_PREFLIGHT_REJECTED: 'The adapter recorded a local budget preflight rejection. The code does not establish numerical budget bounds or a provider failure.',
@@ -117,7 +122,8 @@ function nativeIndex(snapshot: FailureNativeSnapshot | null, runId: string) {
       for (const [i, record] of (node.attempts as readonly FailureNativeAttempt[]).entries()) {
         if (!object(record) || !identifier(record.series) || !integer(record.attempt) || record.attempt < 1
           || !['stage', 'call', 'observed'].includes(record.kind) || !NATIVE_OUTCOMES.includes(record.outcome)
-          || !NEXT.includes(record.next) || !REASONS.includes(record.reason)
+          || !validDecision(record.next, record.reason, record.outcome)
+          || record.kind === 'observed' && record.reason === 'refused'
           || (record.category !== undefined && !CATEGORIES.includes(record.category))
           || !Number.isFinite(record.durationMs) || record.durationMs < 0 || !Number.isFinite(record.startedAt)
           || (record.of !== undefined && (!integer(record.of) || record.of < record.attempt))
@@ -172,7 +178,7 @@ function inspectRecording(input: unknown) {
       || !(CATEGORIES.includes(event.category) || event.category === 'ok' && event.outcome === 'ok') || !['none', 'confirmed', 'unknown'].includes(event.effect)
       || (event.code !== undefined && !safeCode(event.code)) || (event.httpStatus !== undefined && statusNumber(event.httpStatus) === undefined)
       || (event.causedBy !== undefined && !identifier(event.causedBy)) || (event.attemptId !== undefined && !identifier(event.attemptId))) fail();
-    if (event.decision !== undefined) { exact(event.decision, ['next', 'reason']); if (!NEXT.includes(event.decision.next) || !REASONS.includes(event.decision.reason)) fail(); }
+    if (event.decision !== undefined) { exact(event.decision, ['next', 'reason']); if (!validDecision(event.decision.next, event.decision.reason, event.outcome)) fail(); }
     const linked = event.attemptId === undefined ? undefined : native.attempts.get(event.attemptId);
     if (event.attemptId !== undefined && physicalRefs.has(event.attemptId)) fail();
     if (event.attemptId !== undefined) physicalRefs.add(event.attemptId);

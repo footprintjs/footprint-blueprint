@@ -1,3 +1,9 @@
+# 5.0.0-rc.0 — 2026-12-31
+
+- Migration: Blueprint now requires Foottrace 4.6.3 and FootPrintJS 17.0.1. Align both pins across your application and rebuild the lockfile. Applications that require Foottrace 3 can stay on Blueprint 4.0.0.
+- A refused question or answer can end an attempt with reason `refused`. Handle it separately from exhausted retries.
+- If your application switches on every graph edge, handle the new `derived` class and `recorded-derivation` attribution. Keep incomplete evidence unknown.
+
 # 4.0.0 — 2026-12-15
 
 - Migration: Align the host and Blueprint on FootPrintJS 15.0.0 and Foottrace 3.3.1. Rebuild the lockfile and check that both use one copy of each package. Separate engines can cause a known timeout to appear as an unknown failure. Hosts on FootPrintJS 14 should stay on Blueprint 3.0.0.
