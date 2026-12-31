@@ -1,3 +1,7 @@
+# 5.1.0 — 2026-12-31
+
+- Added `footprint-blueprint/testing/simulator` for offline service exercises. A registered example runs once per accepted request. Unknown choices and overlapping requests are refused. The host supplies the isolated callbacks.
+
 # 5.0.0 — 2026-12-31
 
 - Migration: Blueprint now requires Foottrace 4.6.3 and FootPrintJS 17.0.1. Align both pins across your application and rebuild the lockfile. Applications that require Foottrace 3 can stay on Blueprint 4.0.0.
