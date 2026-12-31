@@ -24,7 +24,7 @@ For platform developers serving several customer profiles from one codebase.
 
 ## One package, focused modules
 
-**Blueprint 5.0.0** uses `footprintjs@17.0.1` and `foottrace@4.6.3`. Keep Blueprint 4.0.0 if your application requires Foottrace 3. Follow the [migration checklist](docs/RELEASE.md) to verify that your app and Blueprint share one engine and reader before enabling new captures.
+**Blueprint 5.1.0** uses `footprintjs@17.0.1` and `foottrace@4.6.3`. Keep Blueprint 4.0.0 if your application requires Foottrace 3. Follow the [migration checklist](docs/RELEASE.md) to verify that your app and Blueprint share one engine and reader before enabling new captures.
 
 Use Node 24.15–24.x. Source builds use TypeScript 7 and pnpm 12.11.2. Start with the entry point that matches your task:
 
@@ -123,6 +123,8 @@ footprintjs → separate execution engine used by Actions
 The modules remain separate source and test boundaries inside one package. Internal imports use relative module paths, and consumers use the public subpaths. They share one release version; `footprintjs` remains a separate runtime dependency.
 
 ## Module entry points
+
+For offline practice, import `createSimulator` from [`footprint-blueprint/testing/simulator`](docs/local-simulator.md). Register only isolated examples. The host controls what a callback can reach.
 
 | Import path | Purpose | Guide |
 | --- | --- | --- |

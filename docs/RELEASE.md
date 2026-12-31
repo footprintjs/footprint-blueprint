@@ -1,6 +1,6 @@
 # Source candidate and release runbook
 
-Blueprint 5.0.0 pins `footprintjs@17.0.1` and `foottrace@4.6.3`. Applications that require Foottrace 3 can stay on Blueprint 4.0.0. Hosts on FootPrintJS 14 should stay on Blueprint 3.0.0.
+Blueprint 5.1.0 pins `footprintjs@17.0.1` and `foottrace@4.6.3`. Applications that require Foottrace 3 can stay on Blueprint 4.0.0. Hosts on FootPrintJS 14 should stay on Blueprint 3.0.0.
 
 Use the same module format for the chart and its executor. Loading two copies of FootPrintJS can prevent an executor from recognizing the chart’s scope. Check an actual approval pause and resume against the installed packages.
 

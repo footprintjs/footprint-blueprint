@@ -1,6 +1,6 @@
 {
   "name": "footprint-blueprint",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "TypeScript platform modules for scoped tenant profiles, feature configuration, adapter routing and action execution with retained evidence.",
   "type": "module",
   "main": "./dist/index.js",
@@ -75,6 +75,11 @@
       "types": "./dist/diagnostics/coverage.d.ts",
       "import": "./dist/diagnostics/coverage.js",
       "default": "./dist/diagnostics/coverage.js"
+    },
+    "./testing/simulator": {
+      "types": "./dist/testing/simulator/index.d.ts",
+      "import": "./dist/testing/simulator/index.js",
+      "default": "./dist/testing/simulator/index.js"
     }
   },
   "scripts": {
