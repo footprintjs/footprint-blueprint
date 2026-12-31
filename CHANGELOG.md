@@ -1,4 +1,4 @@
-# 5.0.0-rc.0 — 2026-12-31
+# 5.0.0 — 2026-12-31
 
 - Migration: Blueprint now requires Foottrace 4.6.3 and FootPrintJS 17.0.1. Align both pins across your application and rebuild the lockfile. Applications that require Foottrace 3 can stay on Blueprint 4.0.0.
 - A refused question or answer can end an attempt with reason `refused`. Handle it separately from exhausted retries.
