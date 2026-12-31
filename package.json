@@ -1,6 +1,6 @@
 {
   "name": "footprint-blueprint",
-  "version": "5.0.0",
+  "version": "5.0.0-rc.0",
   "description": "TypeScript platform modules for scoped tenant profiles, feature configuration, adapter routing and action execution with retained evidence.",
   "type": "module",
   "main": "./dist/index.js",
@@ -119,7 +119,8 @@
   },
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "tag": "next"
   },
   "keywords": [
     "typescript",
